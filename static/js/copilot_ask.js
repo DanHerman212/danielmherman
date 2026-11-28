@@ -17,6 +17,15 @@
   'use strict';
 
   var UNAVAILABLE = 'The clinical copilot is unavailable. Please try again.';
+  var SESSION_EXPIRED = 'Your session expired. Refresh the page to sign in again.';
+
+  function isSessionExpired(response) {
+    if (response.redirected) return true;
+    var contentType = response.headers && typeof response.headers.get === 'function'
+      ? (response.headers.get('content-type') || '')
+      : '';
+    return contentType.indexOf('text/html') !== -1;
+  }
 
   /* The body this proxy accepts, in the shape `demo/ask/intent.py` validates.
 
@@ -142,6 +151,11 @@
       return { payload: null, swap: null };
     }
 
+    if (response.status === 401 || (response.status === 403 && isSessionExpired(response))) {
+      handlers.error(SESSION_EXPIRED);
+      return { payload: null, swap: null };
+    }
+
     if (!response.ok) {
       var failure = await response.json().catch(function () { return {}; });
       handlers.error(failure.error || UNAVAILABLE);
@@ -151,6 +165,11 @@
         // in step with the store.
         handlers.threadGone();
       }
+      return { payload: null, swap: null };
+    }
+
+    if (isSessionExpired(response)) {
+      handlers.error(SESSION_EXPIRED);
       return { payload: null, swap: null };
     }
 

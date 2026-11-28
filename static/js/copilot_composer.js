@@ -35,11 +35,37 @@
   var DEBOUNCE_MS = 300;
   var MIN_CHARS = 2;
   var NOTHING_FOUND = 'No patient matches that name.';
+  var SEARCHING = 'Searching patients\u2026';
+  var SESSION_EXPIRED = 'Your session expired. Refresh the page to sign in again.';
+  var LOOKUP_FAILED = 'Could not load patients. Please try again.';
 
   var results = [];
   var active = -1;
   var timer = null;
   var inFlight = null;
+
+  function isSessionExpired(response) {
+    if (response.status === 401 || response.status === 403 || response.redirected) {
+      return true;
+    }
+    var contentType = response.headers && typeof response.headers.get === 'function'
+      ? (response.headers.get('content-type') || '')
+      : '';
+    return contentType.indexOf('text/html') !== -1;
+  }
+
+  function renderStatus(message) {
+    list.textContent = '';
+    var status = document.createElement('li');
+    status.className = 'cp-patient-empty';
+    status.textContent = message;
+    list.appendChild(status);
+    results = [];
+    active = -1;
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    input.removeAttribute('aria-activedescendant');
+  }
 
   function close() {
     list.hidden = true;
@@ -133,20 +159,32 @@
     // One request in flight at a time: a slow reply for `and` must not land after
     // the reply for `andre` and overwrite it.
     if (inFlight) inFlight.abort();
-    inFlight = new AbortController();
+    var controller = new AbortController();
+    inFlight = controller;
+    renderStatus(SEARCHING);
 
-    fetch(lookupUrl + '?q=' + encodeURIComponent(query), { signal: inFlight.signal })
+    fetch(lookupUrl + '?q=' + encodeURIComponent(query), { signal: controller.signal })
       .then(function (response) {
-        return response.ok ? response.json() : { results: [] };
+        if (controller.signal.aborted) return null;
+        if (isSessionExpired(response)) {
+          renderStatus(SESSION_EXPIRED);
+          return null;
+        }
+        if (!response.ok) {
+          renderStatus(LOOKUP_FAILED);
+          return null;
+        }
+        return response.json();
       })
       .then(function (payload) {
+        if (!payload || controller.signal.aborted) return;
         results = payload.results || [];
         active = results.length ? 0 : -1;
         render();
       })
-      .catch(function () {
-        // Aborted or unreachable. Leave the list as it stands rather than
-        // reporting a failure the typist did not cause and cannot act on.
+      .catch(function (error) {
+        if (controller.signal.aborted || (error && error.name === 'AbortError')) return;
+        renderStatus(LOOKUP_FAILED);
       });
   }
 
@@ -154,6 +192,10 @@
     var query = tokenBeforeCaret();
     if (query === null || query.length < MIN_CHARS) {
       window.clearTimeout(timer);
+      if (inFlight) {
+        inFlight.abort();
+        inFlight = null;
+      }
       close();
       return;
     }
@@ -281,24 +323,37 @@
     }
   }
 
+  function clearArmedCommand() {
+    intentField.value = '';
+    form.removeAttribute('data-command');
+  }
+
   function chooseCommand(index) {
     var entry = matches[index];
     if (!entry) return;
     intentField.value = entry.chip;
     // The chosen command is also published for the record the canvas prints above the
-    // answer ("@Cynthia Petrov - /pubmed - …"). The chip that used to carry it is
-    // gone, and the typed text has the command stripped out before that runs, so this
-    // attribute is what keeps the request describable.
+    // answer ("@Cynthia Petrov - /pubmed - …"). Writing the full `/command` into the box
+    // replaces a bare `/` so submit-time stripping and display stay in sync.
     form.setAttribute('data-command', '/' + entry.command);
-    // The typed text is left exactly as the reader wrote it. It is the confirmation
-    // that a command is armed, and with the pill gone it is the only one — so this
-    // deliberately does not clear the box. It comes off the question at submit.
+    input.value = '/' + entry.command;
+    input.setSelectionRange(input.value.length, input.value.length);
+    autosize();
     closeCommands();
     input.focus();
   }
 
   if (commandList && intentField && commandData) {
     input.addEventListener('input', function () {
+      var armed = form.getAttribute('data-command');
+      if (intentField.value && armed) {
+        var trimmed = input.value.replace(/^\s+/, '');
+        var stillArmed = trimmed === armed
+          || trimmed.indexOf(armed + ' ') === 0
+          || trimmed.indexOf(armed + '\t') === 0
+          || trimmed.indexOf(armed + '\n') === 0;
+        if (!stillArmed) clearArmedCommand();
+      }
       // A command is the whole of the input: a slash and then letters, nothing
       // else. A slash mid-sentence is a path or a ratio, not a command.
       var typed = /^\/([a-zA-Z]*)$/.exec(input.value);
@@ -363,7 +418,7 @@
     // not lost by removing it — it is in `chip`, and the record printed above the
     // answer shows it from `data-command`.
     form.addEventListener('submit', function () {
-      var typed = /^\/([a-zA-Z]+)\s*(.*)$/.exec(input.value.trim());
+      var typed = /^\/([a-zA-Z]+)(?:\s+([\s\S]*))?$/.exec(input.value.trim());
       if (!intentField.value && typed) {
         var entry = commands.filter(function (candidate) {
           return candidate.command === typed[1].toLowerCase();
@@ -374,7 +429,7 @@
         }
       }
       if (intentField.value) {
-        input.value = input.value.replace(/^\/[a-zA-Z]+\s*/, '');
+        input.value = input.value.replace(/^\s*\/[a-zA-Z]*\s*/, '');
       }
     });
 
@@ -383,10 +438,7 @@
     // makes the next typed question arrive as a command AND a question, which the
     // server refuses (it can only answer one of the two). The patient pill is
     // untouched — the admission is what the next question is about.
-    form.addEventListener('cp:command-consumed', function () {
-      intentField.value = '';
-      form.removeAttribute('data-command');
-    });
+    form.addEventListener('cp:command-consumed', clearArmedCommand);
   }
 
   // ---------- the box's own height, and what Enter does ----------
