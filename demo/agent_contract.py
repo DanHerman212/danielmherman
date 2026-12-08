@@ -1,6 +1,6 @@
 """Runtime validation for the private agent response consumed by Django."""
 
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 
 class AgentToolCall(TypedDict, total=False):
@@ -145,4 +145,4 @@ def validate_agent_response(result: Any) -> AgentSuccess:
     ):
         raise AgentResponseError("Agent returned malformed workflow steps.")
 
-    return result
+    return cast(AgentSuccess, result)

@@ -48,6 +48,7 @@ class DemoPatient(models.Model):
         help_text='Source split. Demo patients must not be rows the model trained on.',
     )
     updated_at = models.DateTimeField(auto_now=True)
+    objects = models.Manager()
 
     class Meta:
         ordering = ['display_name']
