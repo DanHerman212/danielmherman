@@ -11,6 +11,7 @@ from django.utils.html import format_html
 
 from .models import Article, Category, ContactMessage, FunnelEvent, Project
 
+
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
     list_display = ['name', 'title', 'order', 'is_active']

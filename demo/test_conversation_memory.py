@@ -21,8 +21,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
 from .conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
+from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
 from .models import Conversation, DemoPatient, Turn
 
 AGENT_REPLY = {

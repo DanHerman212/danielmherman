@@ -1,7 +1,7 @@
 """Canonical 12-layer architecture metadata loaded from Markdown specs."""
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 ARCHITECTURE_DOCS_DIR = Path(__file__).resolve().parent / "architecture_docs"
 

@@ -14,9 +14,9 @@ spent and none of them can be decided anywhere else:
 
 from __future__ import annotations
 
+from django.db.models import F
 from django.http import JsonResponse
 from django.utils import timezone
-from django.db.models import F
 
 from ..models import Conversation
 

@@ -117,6 +117,6 @@ def score(trace_id: str, value: int, *, comment: str = '') -> bool:
             timeout=TIMEOUT_SECONDS,
         )
         return 200 <= response.status_code < 300
-    except Exception:  # noqa: BLE001 — rule 1: tracing may not fail the reader
+    except Exception:
         logger.warning('langfuse score could not be recorded', exc_info=True)
         return False

@@ -299,9 +299,9 @@ class ContentSurfaceTests(TestCase):
         self.assertIn(f'/{settings.ADMIN_PATH}/login/', resp['Location'])
 
 
-from datetime import datetime, timedelta, timezone as dt_timezone
-from io import StringIO
 import json
+from datetime import UTC, datetime, timedelta
+from io import StringIO
 from unittest.mock import patch
 
 from django.conf import settings
@@ -367,9 +367,9 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(ev2.ip_hash, ev.ip_hash)
 
     def test_ip_hash_monthly_and_daily_rotation(self):
-        jan_early = datetime(2026, 1, 5, 10, 0, tzinfo=dt_timezone.utc)
-        jan_late = datetime(2026, 1, 25, 10, 0, tzinfo=dt_timezone.utc)
-        feb_early = datetime(2026, 2, 1, 10, 0, tzinfo=dt_timezone.utc)
+        jan_early = datetime(2026, 1, 5, 10, 0, tzinfo=UTC)
+        jan_late = datetime(2026, 1, 25, 10, 0, tzinfo=UTC)
+        feb_early = datetime(2026, 2, 1, 10, 0, tzinfo=UTC)
 
         with override_settings(TELEMETRY_IP_HASH_WINDOW='monthly'):
             self.assertEqual(
@@ -533,9 +533,9 @@ class FunnelTelemetryTests(TestCase):
 
     def test_admin_funnel_custom_start_end_range(self):
         # 14:30 UTC in November = 09:30 AM EST in New York (UTC-5)
-        t1 = datetime(2026, 11, 10, 9, 0, tzinfo=dt_timezone.utc)
-        t2 = datetime(2026, 11, 15, 14, 30, tzinfo=dt_timezone.utc)
-        t3 = datetime(2026, 11, 25, 18, 0, tzinfo=dt_timezone.utc)
+        t1 = datetime(2026, 11, 10, 9, 0, tzinfo=UTC)
+        t2 = datetime(2026, 11, 15, 14, 30, tzinfo=UTC)
+        t3 = datetime(2026, 11, 25, 18, 0, tzinfo=UTC)
 
         for created, path in ((t1, '/'), (t2, '/resume/'), (t3, '/demo/')):
             ev = FunnelEvent.objects.create(

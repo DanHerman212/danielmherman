@@ -11,9 +11,8 @@ names would change on every deploy, which breaks screenshots, a written demo
 script, and any bug report that refers to a patient by name.
 """
 
-from datetime import timedelta
-
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models

@@ -26,13 +26,13 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from .fixtures import CHIP_NAMES
-from .models import DemoPatient
 from .conversations import (
     MAX_REPLAYED_TOOL_CALLS,
     MAX_REPLAYED_TURNS,
     MAX_TURN_ANSWER_CHARS,
 )
+from .fixtures import CHIP_NAMES
+from .models import DemoPatient
 from .views import (
     APPROVED_REQUEST_FIELDS,
     CORE_TOOLS,

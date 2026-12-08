@@ -1,8 +1,7 @@
 # demo/urls.py
 from django.urls import path
 
-from . import views
-from . import guide_views
+from . import guide_views, views
 
 app_name = 'demo'
 

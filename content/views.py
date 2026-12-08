@@ -1,22 +1,23 @@
 # content/views.py
-from functools import lru_cache
 import json
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
+
 from django.conf import settings
-from django.contrib.staticfiles import finders
-from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
-from django.shortcuts import render, get_object_or_404, redirect
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
-from django.views.generic import ListView, DetailView, TemplateView
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.staticfiles import finders
 from django.core.cache import cache
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from django.views.generic import DetailView, ListView, TemplateView
+
 from .architecture_layers import (
     ARCHITECTURE_LAYERS,
     build_hub_payload,
@@ -24,7 +25,7 @@ from .architecture_layers import (
     get_layer_by_slug,
 )
 from .forms import ContactForm
-from .models import Category, Article, Project, ContactMessage
+from .models import Article, Category, Project
 from .sectioning import decorate_sections
 from .telemetry import (
     client_ip,

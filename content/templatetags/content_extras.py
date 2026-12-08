@@ -1,5 +1,6 @@
 """Custom template filters for content templates."""
 import re
+
 import nh3
 from django import template
 from django.utils.html import escape

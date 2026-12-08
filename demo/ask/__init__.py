@@ -18,6 +18,6 @@ locked test suite resolve the same names they always have.
 
 from __future__ import annotations
 
-from .views import a2ui_ask  # noqa: F401  (the package's one public endpoint)
+from .views import a2ui_ask
 
 __all__ = ['a2ui_ask']

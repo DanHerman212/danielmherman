@@ -8,8 +8,8 @@ Offline: conversations are written directly, because what is under test is the
 read path rather than the ask path that fills it.
 """
 
-from datetime import timedelta
 import json
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import User
