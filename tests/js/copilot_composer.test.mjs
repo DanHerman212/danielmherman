@@ -243,3 +243,30 @@ test('CopilotAsk.run reports session expiry on HTML redirect or 403 HTML', async
   assert.equal(res2.payload, null);
   assert.match(reported[0], /Your session expired/);
 });
+
+test('bare @ immediately requests starter suggestions without waiting for two characters', async () => {
+  const seen = [];
+  const window = bootComposer({
+    fetchImpl: async (url) => {
+      seen.push(url);
+      return {
+        ok: true,
+        status: 200,
+        redirected: false,
+        headers: { get: () => 'application/json' },
+        json: async () => ({
+          results: [{ hadm_id: 90000005, display_name: 'Alan Marchetti', meta: '62M' }],
+        }),
+      };
+    },
+  });
+
+  typeInto(window, '@');
+  await settle();
+  await settle();
+
+  assert.equal(seen[0], '/demo/a2ui/patients/?q=');
+  const list = window.document.getElementById('cp-patient-list');
+  assert.equal(list.hidden, false);
+  assert.match(list.textContent, /Alan Marchetti/);
+});

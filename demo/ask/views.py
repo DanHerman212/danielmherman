@@ -35,7 +35,7 @@ from .relay import (
     stream_frames,
     tools_errored,
 )
-from .threads import record_turn, resolve_conversation
+from .threads import open_conversation, record_turn, resolve_conversation
 
 logger = logging.getLogger(__name__)
 
@@ -90,33 +90,32 @@ def a2ui_ask(request):
 
     asked = intent.asked_from(payload)
 
-    conversation, opening, error = resolve_conversation(
-        request, payload, built.get('hadm_id'))
+    conversation, needs_credit, error = resolve_conversation(
+        request, payload, built['hadm_id'])
     if error is not None:
         return error
 
-    # Claim a credit before spending anything — but only when this request opens
-    # a conversation, or stands alone. A follow-up inside a conversation is
-    # already paid for; the ceiling is what bounds it. Checking the quota after
-    # the call would let a burst of concurrent requests all pass the check and
-    # all bill. `period` is the claim token a refund must present, and it stays
-    # None when no credit was claimed, which is what makes the refund path below
-    # a no-op rather than a second wrong debit.
-    if conversation is None or opening:
-        period = DemoQuota.consume(request.user)
-        if not period:
+    # Claim a credit before spending anything — only when this request opens
+    # a conversation (or retries an unpaid 0-turn one). A follow-up inside a
+    # conversation is already paid for; the ceiling is what bounds it. Checking
+    # the quota after the call would let concurrent requests bypass the cap.
+    if needs_credit:
+        claimed = DemoQuota.consume(request.user)
+        if not claimed:
             return JsonResponse({
-                'error': 'Daily demo limit reached.',
+                'error': 'You have used all of your demo request credits.',
                 'remaining': 0,
             }, status=429)
+        if conversation is None:
+            conversation = open_conversation(request.user, built['hadm_id'])
     else:
-        period = None
+        claimed = False
 
     trace = trace_id(request)
     intent.with_replay(built, conversation)
     if 'text/event-stream' in request.headers.get('Accept', ''):
         return _streaming_ask(
-            request, built, trace, period, conversation, asked,
+            request, built, trace, claimed, conversation, asked,
             # Strict identity rather than truthiness: a caller sending the string
             # `"true"` has got the type wrong, and answering that by turning prose
             # streaming on is a guess about what it meant.
@@ -140,20 +139,20 @@ def a2ui_ask(request):
         logger.info(
             'a2ui_ask: agent refused trace=%s code=%s', trace or '-', exc.code
         )
-        DemoQuota.refund(request.user, period, spent=exc.spent, trace=trace)
+        DemoQuota.refund(request.user, claimed, spent=exc.spent, trace=trace)
         return JsonResponse({
             'error': exc.message,
             'remaining': DemoQuota.remaining(request.user),
         }, status=400)
     except AgentError as exc:
         # Give the credit back — freely if provably nothing was billed,
-        # under the daily refund cap otherwise (S1-09). Exception detail
+        # under the refund cap otherwise (S1-09). Exception detail
         # is logged server-side, never returned to the client (S1-03).
         # The trace id pairs this line with the agent's own log entry.
         logger.error(
             'a2ui_ask: agent call failed trace=%s: %s', trace or '-', exc
         )
-        DemoQuota.refund(request.user, period, spent=exc.spent, trace=trace)
+        DemoQuota.refund(request.user, claimed, spent=exc.spent, trace=trace)
         return JsonResponse({
             'error': UNAVAILABLE,
             'remaining': DemoQuota.remaining(request.user),
@@ -163,7 +162,7 @@ def a2ui_ask(request):
     # payloads with HTTP 200 — refund + 502 so a credit is never silently
     # consumed for an answer that never materialized.
     if tools_errored(result):
-        DemoQuota.refund(request.user, period, trace=trace)
+        DemoQuota.refund(request.user, claimed, trace=trace)
         return JsonResponse({
             'error': UNAVAILABLE,
             'remaining': DemoQuota.remaining(request.user),
@@ -184,7 +183,7 @@ def a2ui_ask(request):
     ))
 
 
-def _streaming_ask(request, intent_body, trace, period, conversation=None, asked='',
+def _streaming_ask(request, intent_body, trace, claimed, conversation=None, asked='',
                    prose_stream=False, follow_ups=False):
     """Start a streamed answer, or fail the way the blocking path fails.
 
@@ -226,7 +225,7 @@ def _streaming_ask(request, intent_body, trace, period, conversation=None, asked
             'a2ui_ask: agent refused the stream before its first frame trace=%s code=%s',
             trace or '-', exc.code,
         )
-        DemoQuota.refund(request.user, period, spent=exc.spent, trace=trace)
+        DemoQuota.refund(request.user, claimed, spent=exc.spent, trace=trace)
         return JsonResponse({
             'error': exc.message,
             'remaining': DemoQuota.remaining(request.user),
@@ -236,7 +235,7 @@ def _streaming_ask(request, intent_body, trace, period, conversation=None, asked
             'a2ui_ask: agent stream failed before its first frame trace=%s: %s',
             trace or '-', exc,
         )
-        DemoQuota.refund(request.user, period, spent=exc.spent, trace=trace)
+        DemoQuota.refund(request.user, claimed, spent=exc.spent, trace=trace)
         return JsonResponse({
             'error': UNAVAILABLE,
             'remaining': DemoQuota.remaining(request.user),
@@ -248,7 +247,7 @@ def _streaming_ask(request, intent_body, trace, period, conversation=None, asked
         # failed call rather than opening a stream that will never carry an
         # answer.
         logger.error('a2ui_ask: agent stream produced no frames trace=%s', trace or '-')
-        DemoQuota.refund(request.user, period, trace=trace)
+        DemoQuota.refund(request.user, claimed, trace=trace)
         return JsonResponse({
             'error': UNAVAILABLE,
             'remaining': DemoQuota.remaining(request.user),
@@ -258,7 +257,7 @@ def _streaming_ask(request, intent_body, trace, period, conversation=None, asked
     # under one of Django's handlers and buffers under the other, and this app is
     # served by both (see the class for what each handler does).
     response = StreamedResponse(
-        stream_frames(request.user, trace, period, first, stream, conversation,
+        stream_frames(request.user, trace, claimed, first, stream, conversation,
                       asked),
         content_type='text/event-stream',
     )

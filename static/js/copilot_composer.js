@@ -190,7 +190,7 @@
 
   input.addEventListener('input', function () {
     var query = tokenBeforeCaret();
-    if (query === null || query.length < MIN_CHARS) {
+    if (query === null || (query.length > 0 && query.length < MIN_CHARS)) {
       window.clearTimeout(timer);
       if (inFlight) {
         inFlight.abort();
@@ -200,6 +200,10 @@
       return;
     }
     window.clearTimeout(timer);
+    if (query === '') {
+      lookup('');
+      return;
+    }
     timer = window.setTimeout(function () {
       lookup(query);
     }, DEBOUNCE_MS);

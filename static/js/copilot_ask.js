@@ -36,6 +36,7 @@
   function requestBody(request) {
     var fields = { hadm_id: Number(request.hadmId) };
     if (request.conversationId) fields.conversation_id = request.conversationId;
+    if (request.newThread) fields.new_thread = true;
     // Sent as its own field rather than folded into the wording, because the agent is
     // the one place that defines this vocabulary.
     if (request.declared) fields.intent = request.declared;
@@ -158,8 +159,12 @@
 
     if (!response.ok) {
       var failure = await response.json().catch(function () { return {}; });
-      handlers.error(failure.error || UNAVAILABLE);
-      if (response.status === 409) {
+      handlers.error(
+        failure.message || failure.error || UNAVAILABLE,
+        failure.remaining,
+        failure.error
+      );
+      if (response.status === 409 && failure.error !== 'conversation_full') {
         // The thread this tab thought it was in has gone — swept, or deleted in
         // another tab. Re-reading the list is what puts the sidebar and the id back
         // in step with the store.

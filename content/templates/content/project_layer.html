@@ -1,0 +1,122 @@
+<!--content/templates/content/project_layer.html-->
+{% extends 'content/base.html' %}
+{% load static content_extras %}
+
+{% block title %}Layer {{ layer.id }}: {{ layer.name }} — {{ project.title }}{% endblock %}
+{% block main_class %}cc-main{% endblock %}
+
+{% block content %}
+<div class="arch-page">
+    <div class="cc-container">
+        <div class="arch-layer-wrap">
+            <!-- Top Navigation Bar -->
+            <div class="arch-layer-topbar">
+                <a href="{% url 'project_detail' project.slug %}" class="arch-utility-primary">
+                    &larr; Back to Overview
+                </a>
+                <div class="arch-layer-pager">
+                    {% if prev_layer %}
+                    <a href="{% url 'project_section' project.slug prev_layer.slug %}" class="arch-pager-btn">
+                        &larr; {{ prev_layer.id }} {{ prev_layer.name }}
+                    </a>
+                    {% endif %}
+                    {% if next_layer %}
+                    <a href="{% url 'project_section' project.slug next_layer.slug %}" class="arch-pager-btn">
+                        {{ next_layer.id }} {{ next_layer.name }} &rarr;
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Layer Opening Header -->
+            <header class="arch-layer-header">
+                <div class="arch-layer-eyebrow">
+                    LAYER {{ layer.id }} &middot;
+                    {% if layer.plane == 'serving' %}ONLINE SERVING PATH{% else %}CROSS-CUTTING GOVERNANCE PLANE{% endif %}
+                </div>
+                <h1 class="arch-title">{{ layer.id }} {{ layer.name }}</h1>
+                <p class="arch-layer-intro">{{ layer.dd_intro }}</p>
+            </header>
+        </div>
+
+        <!-- Full-Width Styled Mermaid Architecture Diagram (Zero Controls) -->
+        <section class="arch-layer-section arch-layer-diagram-section">
+            <h2 class="arch-section-heading">Architecture &amp; Boundary Diagram</h2>
+            <div class="arch-mermaid-card">
+                <div id="arch-layer-mermaid" class="arch-mermaid-stage" role="img" aria-label="Layer {{ layer.id }} architecture diagram"></div>
+            </div>
+        </section>
+
+        <div class="arch-layer-wrap">
+            <!-- Key Technical Terms -->
+            <section class="arch-layer-section">
+                <h2 class="arch-section-heading">Key Technical Terms</h2>
+                <div class="arch-terms-card">
+                    <table class="arch-terms-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Term</th>
+                                <th scope="col">Definition</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for term, definition in layer.dd_terms %}
+                            <tr>
+                                <th>{{ term }}</th>
+                                <td>{{ definition|render_inline_code }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Context in the Stack -->
+            <section class="arch-layer-section">
+                <h2 class="arch-section-heading">Context in the Stack</h2>
+                <div class="arch-context-prose">
+                    {% for block in layer.dd_context_blocks %}
+                        {% if block.type == 'heading' %}
+                        <h3 class="arch-context-subheading">{{ block.text|render_arch_inline }}</h3>
+                        {% elif block.type == 'ul' %}
+                        <ul class="arch-context-list">
+                            {% for item in block.items %}
+                            <li>{{ item|render_arch_inline }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% elif block.type == 'ol' %}
+                        <ol class="arch-context-olist">
+                            {% for item in block.items %}
+                            <li>{{ item|render_arch_inline }}</li>
+                            {% endfor %}
+                        </ol>
+                        {% elif block.type == 'callout' %}
+                        <aside class="arch-context-callout">
+                            {% if block.title %}
+                            <div class="arch-context-callout-title">{{ block.title|render_arch_inline }}</div>
+                            {% endif %}
+                            <p>{{ block.text|render_arch_inline }}</p>
+                        </aside>
+                        {% else %}
+                        <p>{{ block.text|render_arch_inline }}</p>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Bottom Navigation -->
+            <div class="arch-layer-footer">
+                <span class="arch-layer-note">Deep-dive specifications are audited directly against the source code during Phase 3 review.</span>
+                <a href="{% url 'project_detail' project.slug %}" class="arch-utility-primary">
+                    &larr; Back to Overview
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ layer.mermaid_source|json_script:"arch-layer-mermaid-data" }}
+<script src="{% static 'js/architecture_layer.js' %}?v=5" defer></script>
+{% endblock %}

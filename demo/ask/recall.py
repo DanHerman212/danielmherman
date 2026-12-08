@@ -24,25 +24,52 @@ from ..models import Conversation, DemoPatient, Turn
 # not answer a page load with an unbounded list.
 HISTORY_LIMIT = 50
 
-# The `@` selector. One character matches most of the cohort, so the lookup waits
-# for a second; the cap keeps the payload small enough to read at a glance.
+# The `@` selector. Bare `@` (`q == ''`) returns up to 5 starter suggestions;
+# typed prefixes wait for at least 2 characters because 1 letter matches most
+# of the cohort.
 MIN_PATIENT_QUERY_CHARS = 2
 PATIENT_LOOKUP_LIMIT = 5
+STARTER_PATIENT_HADM_IDS = (90000005, 90000015, 90000090, 90000023, 90000003)
+
+
+def _patient_row(patient):
+    return {
+        'hadm_id': patient.hadm_id,
+        'display_name': patient.display_name,
+        # Built from the fields rather than read from `summary`, so the
+        # dropdown's format is this line's decision and not the data's.
+        'meta': f'{patient.age}{patient.sex}',
+    }
 
 
 @login_required
 def patient_autocomplete(request):
-    """The `@` selector's lookup: patients whose name contains what was typed.
+    """The `@` selector's lookup: bare `@` gives 5 starters; >= 2 chars filters names.
 
     Behind a login like the rest of the application. The cohort is the demo's
     whole patient list, so an open endpoint here would publish it; when the
     anonymous path exists it can decide for itself what a visitor sees.
-
-    A lookup rather than the cohort rendered into the page: that would ship every
-    patient on every load whether or not anyone types an `@`, and would have to be
-    re-shipped whenever the cohort changes.
     """
     query = request.GET.get('q', '').strip()
+    if query == '':
+        starters_by_id = {
+            p.hadm_id: p
+            for p in DemoPatient.objects.filter(hadm_id__in=STARTER_PATIENT_HADM_IDS)
+        }
+        patients = [
+            starters_by_id[hadm_id]
+            for hadm_id in STARTER_PATIENT_HADM_IDS
+            if hadm_id in starters_by_id
+        ]
+        if len(patients) < PATIENT_LOOKUP_LIMIT:
+            remaining = PATIENT_LOOKUP_LIMIT - len(patients)
+            patients.extend(
+                DemoPatient.objects
+                .exclude(hadm_id__in=[p.hadm_id for p in patients])
+                .order_by('display_name')[:remaining]
+            )
+        return JsonResponse({'results': [_patient_row(p) for p in patients[:PATIENT_LOOKUP_LIMIT]]})
+
     if len(query) < MIN_PATIENT_QUERY_CHARS:
         return JsonResponse({'results': []})
 
@@ -50,16 +77,7 @@ def patient_autocomplete(request):
         display_name__icontains=query
     ).order_by('display_name')[:PATIENT_LOOKUP_LIMIT]
 
-    return JsonResponse({'results': [
-        {
-            'hadm_id': p.hadm_id,
-            'display_name': p.display_name,
-            # Built from the fields rather than read from `summary`, so the
-            # dropdown's format is this line's decision and not the data's.
-            'meta': f'{p.age}{p.sex}',
-        }
-        for p in patients
-    ]})
+    return JsonResponse({'results': [_patient_row(p) for p in patients]})
 
 
 def _conversation_payload(conversation):

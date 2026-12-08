@@ -147,7 +147,6 @@ class ForwardedRequestTests(TestCase):
         bodies = [
             {'chip': 'meds', 'hadm_id': 90000009},
             {'chip': 'meds', 'hadm_id': 90000009, 'question': 'and his meds?'},
-            {'question': 'What was her course?'},
             {'hadm_id': 90000009, 'question': 'Why does her RDW drive risk?',
              'intent': 'risk_driver'},
         ]
@@ -156,6 +155,13 @@ class ForwardedRequestTests(TestCase):
             with self.subTest(body=sorted(body)):
                 self.assertLessEqual(set(self._forwarded(body)),
                                      APPROVED_REQUEST_FIELDS)
+
+    def test_a_question_without_patient_is_refused(self):
+        """Strict patient isolation: no request leaves the proxy without a cohort patient."""
+        intent, error = _intent_for({'question': 'What was her course?'})
+
+        self.assertIsNone(intent)
+        self.assertIn('patient', error.lower())
 
     def test_an_admission_with_no_question_is_refused_rather_than_forwarded(self):
         """The proxy used to forward this and let the agent compose its default, and that
@@ -260,11 +266,12 @@ class SiblingContractTests(SimpleTestCase):
     def test_the_agent_admits_every_field_this_proxy_forwards(self):
         """`turns` is the one forwarded field a browser never sends, so it is
         admitted by the agent's request schema rather than by this repository's,
-        which admits only what a browser may ask for."""
+        which admits only what a browser may ask for. `conversation_id`,
+        `asked`, and `new_thread` are consumed locally in Django."""
         accepted = _declared_names(AGENT_CONTRACTS, 'ACCEPTED_REQUEST_FIELDS')
 
         self.assertIn('turns', accepted)
-        self.assertLessEqual(APPROVED_REQUEST_FIELDS - {'conversation_id', 'asked'},
+        self.assertLessEqual(APPROVED_REQUEST_FIELDS - {'conversation_id', 'asked', 'new_thread'},
                              accepted)
 
     @skipUnless(HAS_SIBLING, NO_SIBLING)

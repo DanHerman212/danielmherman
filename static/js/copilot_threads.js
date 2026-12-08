@@ -482,7 +482,20 @@
      reload continues where the reader was and the sidebar is populated immediately
      rather than behind a control. */
   function start() {
+    var patientField = document.getElementById('cp-patient-id');
+    var hasPreselected = false;
+    try {
+      var params = new window.URLSearchParams(window.location.search || '');
+      hasPreselected = Boolean(params.get('patient') && patientField && patientField.value);
+    } catch (error) {
+      hasPreselected = false;
+    }
     loadThreads().then(function () {
+      if (hasPreselected) {
+        syncToPatient(Number(patientField.value));
+        canvas().focusInput();
+        return;
+      }
       var previous = storedConversation();
       if (previous) openConversation(previous);
     });

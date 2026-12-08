@@ -19,7 +19,8 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .agent_client import ask as ask_agent  # noqa: F401
 from .agent_client import ask_stream as ask_agent_stream  # noqa: F401
@@ -54,7 +55,7 @@ from .ask.telemetry import feedback  # noqa: F401
 from .ask.views import _streaming_ask, a2ui_ask  # noqa: F401
 from .conversations import replay_turns  # noqa: F401
 from .fixtures import SLASH_COMMANDS
-from .models import DemoQuota, Profile
+from .models import DemoPatient, DemoQuota, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -66,14 +67,11 @@ logger = logging.getLogger(__name__)
 # --------------------------------------------------------------------------- #
 
 def landing(request):
-    """The public front door: the shell with no conversation behind it yet.
-
-    Reachable without a login so the project page can link straight to it rather
-    than dropping a visitor onto a sign-in form. The ask bar is deliberately
-    inert — the anonymous path that would answer here is not built, and an input
-    that appears to send is worse than one that plainly does not.
-    """
-    return render(request, 'demo/landing.html')
+    """Retired /demo/ front door: route directly to Live Console or OAuth Sign In."""
+    if request.user.is_authenticated:
+        return redirect('demo:a2ui_console')
+    console_url = reverse('demo:a2ui_console')
+    return redirect(f"{reverse('login')}?next={console_url}")
 
 
 @login_required
@@ -83,11 +81,22 @@ def a2ui_console(request):
     No patient list is passed. The redesign moves patient selection into the ask
     bar as an `@` command, so handing the page every patient would be the legacy
     rail rebuilt rather than a step away from it."""
+    initial_patient = None
+    raw_patient = request.GET.get('patient', '').strip()
+    if raw_patient:
+        try:
+            hadm_id = int(raw_patient)
+        except ValueError:
+            hadm_id = None
+        if hadm_id and hadm_id > 0:
+            initial_patient = DemoPatient.objects.filter(pk=hadm_id).first()
+
     return render(request, 'demo/a2ui_console.html', {
         # Who the shell is showing. `Profile` is where a social sign-in will
         # write a name and a picture; today it falls back to the account's own.
         'profile': Profile.for_user(request.user),
         'remaining': DemoQuota.remaining(request.user),
+        'initial_patient': initial_patient,
         # What the composer's `/` menu offers, from the one list in `fixtures.py`
         # that also names the intent each command sends.
         'commands': SLASH_COMMANDS,

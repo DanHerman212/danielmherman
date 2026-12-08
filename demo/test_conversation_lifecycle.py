@@ -157,15 +157,17 @@ class ConversationLifecycleTests(TestCase):
         self.assertFalse(conversation.is_expired)
 
     @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
-    def test_a_question_with_no_admission_still_answers_but_opens_nothing(
-        self, _mocked
+    def test_a_question_with_no_admission_is_refused_without_spending_credit(
+        self, mocked
     ):
-        """A conversation is about one patient; a question about none has none."""
-        response = self._post({'question': 'What is the readmission threshold?'})
+        """Strict patient isolation: no request is allowed without a selected patient."""
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        response = self._post({'question': 'dual antiplatelet therapy'})
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 400)
         self.assertEqual(Conversation.objects.count(), 0)
-        self.assertEqual(self._quota().used, 1, 'it is still a paid question')
+        self.assertEqual(self._quota().used, 0)
+        mocked.assert_not_called()
 
     @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
     def test_a_second_question_about_the_same_patient_continues_their_thread(
@@ -226,3 +228,80 @@ class ConversationLifecycleTests(TestCase):
 
         self.assertNotEqual(response.json()['conversation_id'], stale.pk)
         self.assertEqual(Conversation.objects.filter(user=self.user).count(), 2)
+
+    @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
+    def test_exhausted_quota_creates_no_orphan_conversation_on_429(self, mocked):
+        DemoQuota.objects.create(user=self.user, daily_limit=0)
+        first = self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        second = self._post({'hadm_id': 90000009, 'chip': 'meds'})
+
+        self.assertEqual(first.status_code, 429)
+        self.assertEqual(second.status_code, 429)
+        self.assertEqual(Conversation.objects.count(), 0)
+        mocked.assert_not_called()
+
+    @patch('demo.views.ask_agent')
+    def test_retry_after_failed_opening_turn_claims_one_credit_on_success(self, mocked):
+        from .agent_client import AgentError
+
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        mocked.side_effect = [AgentError('agent down', spent=True), dict(AGENT_REPLY)]
+
+        failed = self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        self.assertEqual(failed.status_code, 502)
+        self.assertEqual(self._quota().used, 0)
+
+        succeeded = self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        self.assertEqual(succeeded.status_code, 200)
+        self.assertEqual(self._quota().used, 1)
+        self.assertEqual(Conversation.objects.get(user=self.user).turn_count, 1)
+
+    @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
+    def test_full_thread_refuses_even_without_conversation_id(self, mocked):
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        conv = Conversation.objects.get(user=self.user)
+        Conversation.objects.filter(pk=conv.pk).update(
+            turn_count=settings.DEMO_CONVERSATION_TURN_CEILING
+        )
+
+        refused = self._post({'hadm_id': 90000009, 'question': 'Turn 21?'})
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json()['error'], 'conversation_full')
+        self.assertEqual(self._quota().used, 1)
+        self.assertEqual(mocked.call_count, 1)
+
+    @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
+    def test_new_thread_opens_fresh_conversation_past_ceiling_for_one_credit(self, _mocked):
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        first = Conversation.objects.get(user=self.user)
+        Conversation.objects.filter(pk=first.pk).update(
+            turn_count=settings.DEMO_CONVERSATION_TURN_CEILING
+        )
+
+        opened = self._post({
+            'hadm_id': 90000009,
+            'question': 'Fresh thread after 20 turns',
+            'new_thread': True,
+        })
+        self.assertEqual(opened.status_code, 200)
+        self.assertNotEqual(opened.json()['conversation_id'], first.pk)
+        self.assertEqual(self._quota().used, 2)
+        self.assertEqual(Conversation.objects.filter(user=self.user).count(), 2)
+
+    @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
+    def test_new_thread_on_active_non_full_thread_still_reuses_it(self, _mocked):
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        self._post({'hadm_id': 90000009, 'chip': 'meds'})
+        first = Conversation.objects.get(user=self.user)
+
+        reused = self._post({
+            'hadm_id': 90000009,
+            'question': 'Second turn',
+            'new_thread': True,
+        })
+        self.assertEqual(reused.status_code, 200)
+        self.assertEqual(reused.json()['conversation_id'], first.pk)
+        self.assertEqual(self._quota().used, 1)
+        self.assertEqual(Conversation.objects.filter(user=self.user).count(), 1)

@@ -25,6 +25,11 @@ from .agent_client import AgentError, AgentRefused
 from .conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
 from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING, SLASH_COMMANDS
 from .models import Conversation, DemoPatient, DemoQuota, Turn
+from .provisioning import (
+    active_demo_account_count,
+    can_provision_new_account,
+    provision_demo_quota,
+)
 
 # A live agent reply shaped like the real /ask response: the agent composes
 # the full presentation contract (a2ui, sources) and
@@ -95,6 +100,11 @@ class DemoAuthTests(TestCase):
 
     def test_guide_renders_journeys_for_logged_in_user(self):
         user = User.objects.create_user(username='dr', password='x')
+        DemoPatient.objects.create(
+            hadm_id=90000005, display_name='Alan Marchetti', age=62, sex='M',
+            summary='62M · elective admission · 3-day stay · discharged to home',
+            split_name='test',
+        )
         self.client.force_login(user)
         # Plain storage: rendering console-derived templates needs no
         # collected-manifest entry (the site uses CompressedManifest storage).
@@ -107,20 +117,56 @@ class DemoAuthTests(TestCase):
             response = self.client.get(reverse('demo:guide'))
         self.assertEqual(response.status_code, 200)
         body = response.content.decode()
-        for anchor in (
-            'journey-risk', 'journey-ask', 'journey-verify',
+        for heading in (
+            'Inside the Clinician Canvas',
+            'Evaluating High-Stakes Clinical Outputs',
+            'How Request Credits Work',
+            'Synthetic Cohort',
         ):
-            self.assertIn(f'id="{anchor}"', body)
-        self.assertIn('Demo User Guide', body)
+            self.assertIn(heading, body)
+        self.assertIn(reverse('demo:patients'), body)
         self.assertIn(f'action="{reverse("logout")}"', body)
-        # Every journey has a real live screenshot wired in (no "pending"
-        # placeholder), so the guide shows the actual demo, not a stub.
-        for img in ('images/guide/risk-card.png', 'images/guide/agent-chat.png',
-                    'images/guide/source-panel.png'):
-            self.assertIn('images/guide/', body)
+        for img in (
+            'images/guide/clinician_canvas.jpg',
+            'images/guide/carousel_slide1_risk.jpg',
+            'images/guide/carousel_slide2_dual_rag.jpg',
+            'images/guide/carousel_slide3_labs.jpg',
+        ):
             self.assertIn(img, body)
-        self.assertNotIn('Screenshot: ', body)
-        self.assertNotIn('(pending)', body)
+
+    def test_patient_directory_requires_login(self):
+        response = self.client.get(reverse('demo:patients'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/accounts/login/', response['Location'])
+
+    def test_patient_directory_lists_starters_and_cohort_for_logged_in_user(self):
+        user = User.objects.create_user(username='dr', password='x')
+        DemoPatient.objects.create(
+            hadm_id=90000005, display_name='Alan Marchetti', age=62, sex='M',
+            summary='62M · elective admission · 3-day stay · discharged to home',
+            split_name='test',
+        )
+        DemoPatient.objects.create(
+            hadm_id=90000011, display_name='Brittany Sokolov', age=26, sex='F',
+            summary='26F · elective admission · 3-day stay · discharged to home',
+            split_name='test',
+        )
+        self.client.force_login(user)
+        with override_settings(STORAGES={
+            **settings.STORAGES,
+            'staticfiles': {
+                'BACKEND': 'django.contrib.staticfiles.storage.'
+                           'StaticFilesStorage'},
+        }):
+            response = self.client.get(reverse('demo:patients'))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn('Alan Marchetti', body)
+        self.assertIn('Brittany Sokolov', body)
+        self.assertIn('?patient=90000005', body)
+        self.assertIn('?patient=90000011', body)
+        self.assertIn('<th class="dir-col-id">ID</th>', body)
+        self.assertNotIn('Open in Copilot', body)
 
     def test_no_signup_route_exists(self):
         """Accounts are issued. A signup URL would quietly undo that."""
@@ -135,73 +181,86 @@ class QuotaTests(TestCase):
 
     def test_consume_stops_at_the_limit(self):
         DemoQuota.objects.create(user=self.user, daily_limit=3)
-        today = timezone.localdate()
         self.assertEqual([DemoQuota.consume(self.user) for _ in range(4)],
-                         [today, today, today, None])
+                         [True, True, True, False])
         self.assertEqual(DemoQuota.remaining(self.user), 0)
 
-    def test_counter_resets_on_a_new_day(self):
+    def test_counter_does_not_reset_on_a_new_day(self):
         quota = DemoQuota.objects.create(user=self.user, daily_limit=2, used=2)
         quota.period_start = timezone.localdate() - timedelta(days=1)
         quota.save(update_fields=['period_start'])
 
-        self.assertTrue(DemoQuota.consume(self.user))
+        self.assertFalse(DemoQuota.consume(self.user))
         quota.refresh_from_db()
-        self.assertEqual(quota.used, 1)
-        self.assertEqual(quota.period_start, timezone.localdate())
+        self.assertEqual(quota.used, 2)
+        self.assertEqual(DemoQuota.remaining(self.user), 0)
 
-    def test_remaining_reports_a_stale_day_as_full(self):
+    def test_remaining_does_not_reset_on_a_new_day(self):
         quota = DemoQuota.objects.create(user=self.user, daily_limit=5, used=5)
         quota.period_start = timezone.localdate() - timedelta(days=1)
         quota.save(update_fields=['period_start'])
-        self.assertEqual(DemoQuota.remaining(self.user), 5)
+        self.assertEqual(DemoQuota.remaining(self.user), 0)
 
     def test_refund_returns_a_credit(self):
         DemoQuota.objects.create(user=self.user, daily_limit=2)
-        period = DemoQuota.consume(self.user)
-        DemoQuota.refund(self.user, period)
+        claimed = DemoQuota.consume(self.user)
+        DemoQuota.refund(self.user, claimed)
         self.assertEqual(DemoQuota.remaining(self.user), 2)
 
     def test_refund_cannot_go_negative(self):
         DemoQuota.objects.create(user=self.user, daily_limit=2)
-        today = timezone.localdate()
-        DemoQuota.refund(self.user, today)
-        DemoQuota.refund(self.user, today)
+        DemoQuota.refund(self.user, True)
+        DemoQuota.refund(self.user, True)
         self.assertEqual(DemoQuota.objects.get(user=self.user).used, 0)
 
-    def test_refund_only_targets_the_period_it_debited(self):
-        """A refund presented after the counter rolled to a new day must be
-        dropped, not deducted from the new day's count (S1-07)."""
+    def test_refund_is_noop_when_not_claimed(self):
+        """A follow-up turn never spent a credit, so refund(claimed=False) is a no-op."""
         DemoQuota.objects.create(user=self.user, daily_limit=5)
-        yesterday = timezone.localdate() - timedelta(days=1)
-        DemoQuota.consume(self.user)  # today's counter: used=1
-        DemoQuota.refund(self.user, yesterday)  # stale claim token
+        DemoQuota.consume(self.user)  # used=1
+        DemoQuota.refund(self.user, False)
         self.assertEqual(DemoQuota.objects.get(user=self.user).used, 1)
 
-    @override_settings(DEMO_DAILY_REFUND_CAP=2)
-    def test_billed_refunds_are_capped_per_day(self):
+    @override_settings(DEMO_REFUND_CAP=2)
+    def test_billed_refunds_are_capped(self):
         """Refunds for failures that still bought model spend stop at the cap,
         or a request engineered to always fail downstream loops the quota
         into unmetered spend (S1-09)."""
         DemoQuota.objects.create(user=self.user, daily_limit=10)
         for _ in range(3):
-            period = DemoQuota.consume(self.user)
-            DemoQuota.refund(self.user, period)  # spent=True default
+            claimed = DemoQuota.consume(self.user)
+            DemoQuota.refund(self.user, claimed)  # spent=True default
         self.assertEqual(DemoQuota.objects.get(user=self.user).used, 1)
         self.assertEqual(DemoQuota.remaining(self.user), 9)
 
-    @override_settings(DEMO_DAILY_REFUND_CAP=0)
+    @override_settings(DEMO_REFUND_CAP=0)
     def test_zero_spend_refunds_bypass_the_cap(self):
         """Pre-dispatch failures (connection refused, busy) provably billed
         nothing and refund freely."""
         DemoQuota.objects.create(user=self.user, daily_limit=10)
-        period = DemoQuota.consume(self.user)
-        DemoQuota.refund(self.user, period, spent=False)
+        claimed = DemoQuota.consume(self.user)
+        DemoQuota.refund(self.user, claimed, spent=False)
         self.assertEqual(DemoQuota.remaining(self.user), 10)
 
-    def test_consume_creates_a_quota_on_first_use(self):
+    def test_consume_creates_a_quota_on_first_use_with_default_20(self):
         self.assertTrue(DemoQuota.consume(self.user))
-        self.assertTrue(DemoQuota.objects.filter(user=self.user).exists())
+        quota = DemoQuota.objects.get(user=self.user)
+        self.assertEqual(quota.daily_limit, 20)
+        self.assertEqual(DemoQuota.remaining(self.user), 19)
+
+    def test_provision_demo_quota_initializes_default_20_credits(self):
+        quota = provision_demo_quota(self.user)
+        self.assertEqual(quota.daily_limit, 20)
+        self.assertEqual(quota.used, 0)
+        self.assertEqual(DemoQuota.remaining(self.user), 20)
+
+    @override_settings(DEMO_MAX_ACCOUNTS=2)
+    def test_can_provision_new_account_enforces_account_cap_ignoring_staff(self):
+        User.objects.create_user('staff_user', password='x', is_staff=True)
+        self.assertEqual(active_demo_account_count(), 1)  # only self.user
+        self.assertTrue(can_provision_new_account())
+        User.objects.create_user('demo2', password='x')
+        self.assertEqual(active_demo_account_count(), 2)
+        self.assertFalse(can_provision_new_account())
 
 
 @override_settings(DEMO_FIXTURE_MODE=True)
@@ -1031,6 +1090,8 @@ class A2uiConsolePageTests(TestCase):
         self.assertContains(response, 'id="remaining"')
         self.assertContains(response, 'Demo User Guide')
         self.assertContains(response, reverse('demo:guide'))
+        self.assertContains(response, 'Patient Directory')
+        self.assertContains(response, reverse('demo:patients'))
         # The ask bar, the page's only input.
         self.assertContains(response, 'class="cp-brand-name"')
         self.assertContains(response, 'id="cp-ask-input"')
@@ -1107,29 +1168,21 @@ class A2uiConsolePageTests(TestCase):
 
 
 class LandingPageTests(TestCase):
-    """The front door is public: the project page links straight to it."""
+    """Retired /demo/ front door: routes visitors straight to OAuth login or live console."""
 
-    @override_settings(
-        STORAGES={
-            **settings.STORAGES,
-            "staticfiles": {
-                "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
-            },
-        }
-    )
-    def test_the_landing_is_reachable_without_a_login(self):
+    def test_anonymous_demo_root_redirects_to_login(self):
         response = Client().get(reverse('demo:landing'))
-        self.assertEqual(response.status_code, 200)
-        # The shell itself: the mark and the ask bar that is the anonymous way in.
-        self.assertContains(response, 'id="copilot-shell"')
-        self.assertContains(response, 'class="cp-brand-name"')
-        self.assertContains(response, 'id="cp-ask-input"')
-        self.assertContains(response, 'class="cp-send"')
-        # The three ways in: the ask bar above, and these two account actions.
-        self.assertContains(response, 'id="cp-signup"')
-        self.assertContains(response, reverse('login'))
-        # The persistent patient list belongs to the application, not the door.
-        self.assertNotContains(response, 'id="patient-list"')
+        self.assertEqual(response.status_code, 302)
+        expected = f"{reverse('login')}?next={reverse('demo:a2ui_console')}"
+        self.assertEqual(response['Location'], expected)
+
+    def test_authenticated_demo_root_redirects_to_console(self):
+        user = User.objects.create_user('demo', password='x')
+        client = Client()
+        client.force_login(user)
+        response = client.get(reverse('demo:landing'))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response['Location'], reverse('demo:a2ui_console'))
 
 
 class PatientAutocompleteTests(TestCase):
@@ -1156,10 +1209,34 @@ class PatientAutocompleteTests(TestCase):
         response = Client().get(reverse('demo:patient_autocomplete'), {'q': 'ash'})
         self.assertEqual(response.status_code, 302)
 
+    def test_console_preselects_patient_from_query_param(self):
+        patient = DemoPatient.objects.create(
+            hadm_id=90000005, display_name='Alan Marchetti', age=62, sex='M',
+            summary='62M · elective admission', split_name='test',
+        )
+        response = self.client.get(reverse('demo:a2ui_console'), {'patient': patient.hadm_id})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '@Alan Marchetti')
+        self.assertContains(response, 'value="90000005"')
+
+        unknown = self.client.get(reverse('demo:a2ui_console'), {'patient': 'not-an-id'})
+        self.assertEqual(unknown.status_code, 200)
+        self.assertContains(unknown, 'id="cp-patient-pill" hidden')
+
     def test_a_short_query_is_not_worth_a_lookup(self):
         """One character matches most of the cohort, so it is refused rather than
         answered with a list nobody can use."""
         self.assertEqual(self._lookup('a'), [])
+
+    def test_bare_at_query_returns_starter_patients(self):
+        DemoPatient.objects.create(
+            hadm_id=90000005, display_name='Alan Marchetti', age=62, sex='M',
+            summary='62M', split_name='test',
+        )
+        rows = self._lookup('')
+        self.assertGreaterEqual(len(rows), 1)
+        self.assertLessEqual(len(rows), 5)
+        self.assertEqual(rows[0]['hadm_id'], 90000005)
 
     def test_it_matches_anywhere_in_the_name(self):
         self.assertEqual(
@@ -1252,7 +1329,7 @@ class A2uiAskLiveTests(TestCase):
         # Derived from the policy, not restated: this asserted 9 when the allowance
         # was ten, so raising it to twenty-five turned a passing test red for no
         # reason other than the number living in two places.
-        self.assertEqual(body['remaining'], settings.DEMO_DAILY_LIMIT - 1)
+        self.assertEqual(body['remaining'], settings.DEMO_CREDIT_LIMIT - 1)
         # Intent crosses this boundary, not prompt text: the wording lives with
         # the chain, so a prompt change cannot ship from this repository.
         self.assertEqual(mocked.call_args.args[0],
@@ -1269,10 +1346,19 @@ class A2uiAskLiveTests(TestCase):
 
     @patch('demo.views.ask_agent', return_value=dict(A2UI_AGENT_REPLY))
     def test_live_free_text_is_accepted(self, mocked):
-        response = self._post({'question': 'Why was this patient flagged?'})
+        response = self._post({'hadm_id': 90000009, 'question': 'Why was this patient flagged?'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(mocked.call_args.args[0],
-                         {'question': 'Why was this patient flagged?'})
+                         {'question': 'Why was this patient flagged?', 'hadm_id': 90000009})
+
+    @patch('demo.views.ask_agent', return_value=dict(A2UI_AGENT_REPLY))
+    def test_question_without_patient_is_rejected_before_quota(self, mocked):
+        DemoQuota.objects.create(user=self.user, daily_limit=5)
+        response = self._post({'question': 'Why was this patient flagged?'})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('patient', response.json()['error'].lower())
+        self.assertEqual(DemoQuota.remaining(self.user), 5)
+        mocked.assert_not_called()
 
     @patch('demo.views.ask_agent', return_value=dict(A2UI_AGENT_REPLY))
     def test_no_prompt_wording_crosses_the_boundary(self, mocked):
@@ -1298,7 +1384,7 @@ class A2uiAskLiveTests(TestCase):
         logs carry the same id for one user action."""
         self.client.post(
             reverse('demo:a2ui_ask'),
-            data=json.dumps({'question': 'Why?'}),
+            data=json.dumps({'hadm_id': 90000009, 'question': 'Why?'}),
             content_type='application/json',
             HTTP_X_CLOUD_TRACE_CONTEXT='105445aa7843bc8bf206b12000100000/1;o=1',
         )
@@ -1308,7 +1394,7 @@ class A2uiAskLiveTests(TestCase):
 
     @patch('demo.views.ask_agent', return_value=dict(A2UI_AGENT_REPLY))
     def test_missing_trace_header_forwards_an_empty_trace(self, mocked):
-        self._post({'question': 'Why?'})
+        self._post({'hadm_id': 90000009, 'question': 'Why?'})
         self.assertEqual(mocked.call_args.kwargs['trace'], '')
 
     @patch('demo.views.ask_agent', return_value=dict(A2UI_AGENT_REPLY))
@@ -1501,7 +1587,12 @@ class A2uiAskLiveTests(TestCase):
         """
         from demo.views import _tools_errored
 
-        for code in ('tool_call_limit', 'repeated_tool_call'):
+        for code in (
+            'tool_call_limit',
+            'tool_call_limit_per_tool',
+            'tool_already_spent',
+            'repeated_tool_call',
+        ):
             with self.subTest(code=code):
                 refused = {'tool_calls': [
                     {'name': 'rag_search', 'response': {'error': code, 'message': 'no'}},
@@ -1708,7 +1799,7 @@ class A2uiAskStreamTests(TestCase):
         self.assertEqual(answer['sources'], A2UI_AGENT_REPLY['sources'])
         # Django adds exactly one thing: the quota figure, on the final frame,
         # because it cannot be known before the answer exists.
-        self.assertEqual(answer['remaining'], settings.DEMO_DAILY_LIMIT - 1)
+        self.assertEqual(answer['remaining'], settings.DEMO_CREDIT_LIMIT - 1)
 
     @patch('demo.views.ask_agent_stream')
     def test_the_stream_is_opt_in_by_accept_header(self, mocked):
@@ -1720,7 +1811,7 @@ class A2uiAskStreamTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Content-Type'], 'application/json')
-        self.assertEqual(response.json()['remaining'], settings.DEMO_DAILY_LIMIT - 1)
+        self.assertEqual(response.json()['remaining'], settings.DEMO_CREDIT_LIMIT - 1)
         mocked.assert_not_called()
 
     @patch('demo.views.ask_agent_stream')

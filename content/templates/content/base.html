@@ -18,53 +18,53 @@
     <!-- Google Fonts - Inter for UI and reading text -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- PrismJS for syntax highlighting (VS Code Dark+ theme, SRI-pinned) -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/prism-themes/1.9.0/prism-vsc-dark-plus.min.css"
           rel="stylesheet" crossorigin="anonymous"
           integrity="sha384-UavePWn2zyHuZbvVQRu5n4XEhCiueqts8YR0Dqq1mnsearU03Jfxl1XSHffMI1kq" />
     
-    <!-- Customer CSS -->
+    <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=14">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=45">
     {% block extra_css %}{% endblock %}
 </head>
-<body>
-    <!-- Navigation-->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary border-opacity-25">
-        <div class="container">
-            <a class="navbar-brand fw-semibold" href="{% url 'home' %}">
-                Dan Herman
-                <span class="badge bg-secondary bg-opacity-25 text-light fw-normal ms-2" style="font-size: 0.7rem; vertical-align: middle;">
-                    AI Systems Architect
-                </span>
+<body class="cc-body">
+    <!-- =====================================================================
+         1. TOP NAVIGATION BAR (COMPACT HEADER + HAMBURGER MENU)
+         ===================================================================== -->
+    <header class="cc-header">
+        <div class="cc-container cc-header-inner">
+            <a class="cc-brand" href="{% url 'home' %}">
+                <span class="cc-brand-name">Dan Herman</span>
+                <span class="cc-brand-sep" aria-hidden="true">|</span>
+                <span class="cc-brand-role">Full Stack Machine Learning &amp; AI Engineer</span>
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'home' %}">Overview</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="/projects/enterprise-clinical-copilot/">System Architecture</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'resume' %}">Bio &amp; Resume</a>
-                    </li>
-                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                        <a class="btn btn-primary btn-sm px-3 fw-medium" href="/demo/">
-                            <i class="fas fa-terminal me-1"></i> Launch Live Demo
-                        </a>
-                    </li>
-                </ul>
+
+            <!-- Global Action + Hamburger Menu Trigger -->
+            <div class="cc-header-actions">
+                <a class="cc-nav-demo-btn" href="{% url 'demo:landing' %}">Try Live Demo</a>
+                <div id="nav-menu-container" class="cc-menu-anchor">
+                    <button id="nav-hamburger-btn" type="button" class="cc-hamburger-btn"
+                            aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-dropdown-menu">
+                        <i id="nav-hamburger-icon" class="fas fa-bars" aria-hidden="true"></i>
+                    </button>
+
+                    <!-- Hamburger Dropdown Menu -->
+                    <nav id="nav-dropdown-menu" class="cc-dropdown-menu is-hidden" aria-label="Primary navigation">
+                        <a class="cc-dropdown-item" href="{% url 'home' %}#bio">Bio</a>
+                        <a class="cc-dropdown-item" href="{% url 'home' %}#projects">Projects</a>
+                        <a class="cc-dropdown-item" href="/projects/enterprise-clinical-copilot/">Application Overview &amp; Architecture</a>
+                        <a class="cc-dropdown-item" href="{% url 'resume' %}">Resume</a>
+                        <a class="cc-dropdown-item cc-dropdown-item-demo" href="{% url 'demo:landing' %}">Live Demo</a>
+                    </nav>
+                </div>
             </div>
         </div>
-    </nav>
+    </header>
 
-<!-- Messags-->
+<!-- Messages -->
 {% if messages %}
     <div class="container mt-3">
         {% for message in messages %}
@@ -76,31 +76,34 @@
     </div>
 {% endif %}
 
-<!-- Main Content-->
- <main class="py-4">
+<!-- Main Content -->
+<main class="{% block main_class %}py-4{% endblock %}">
     {% block content %}{% endblock %}
- </main>
+</main>
 
- <!-- Footer -->
-<footer class="bg-dark text-white mt-5 py-5 border-top border-secondary border-opacity-25">
-    <div class="container text-center">
-        <div class="mb-3">
-            <span class="text-secondary small text-uppercase fw-semibold d-block mb-1" style="letter-spacing: 0.08em;">
-                Direct Contact &amp; Demo Access
-            </span>
-            <a href="mailto:dan@danielmherman.com" class="text-white text-decoration-none fw-medium fs-5">
-                <i class="far fa-envelope me-2 text-primary"></i>dan@danielmherman.com
+<!-- =====================================================================
+     GLOBAL LIGHT MODE FOOTER
+     ===================================================================== -->
+<footer class="cc-footer">
+    <div class="cc-container cc-footer-inner">
+        <div class="cc-footer-eyebrow">Direct Contact &amp; Demo Access</div>
+        <a href="mailto:dan@danielmherman.com" class="cc-footer-email">
+            <i class="far fa-envelope cc-footer-email-icon" aria-hidden="true"></i>
+            <span>dan@danielmherman.com</span>
+        </a>
+        <div class="cc-footer-social">
+            <a href="https://www.linkedin.com/in/danherman/" target="_blank" rel="noopener" aria-label="LinkedIn">
+                <i class="fab fa-linkedin" aria-hidden="true"></i>
+            </a>
+            <a href="https://github.com/DanHerman212" target="_blank" rel="noopener" aria-label="GitHub">
+                <i class="fab fa-github" aria-hidden="true"></i>
+            </a>
+            <a href="https://news.ycombinator.com/user?id=lazarus01" target="_blank" rel="noopener" aria-label="Hacker News">
+                <i class="fab fa-hacker-news" aria-hidden="true"></i>
             </a>
         </div>
-        <div class="social-links my-3">
-            <a href="https://www.linkedin.com/in/danherman/" class="text-white me-3" target="_blank" rel="noopener"><i class="fab fa-linkedin fa-2x"></i></a>
-            <a href="https://github.com/DanHerman212" class="text-white me-3" target="_blank" rel="noopener"><i class="fab fa-github fa-2x"></i></a>
-            <a href="https://news.ycombinator.com/user?id=lazarus01" class="text-white me-3" target="_blank" rel="noopener"><i class="fab fa-hacker-news fa-2x"></i></a>
-        </div>
-        <p class="text-secondary small mb-1">&copy; 2026 Dan Herman. All rights reserved.</p>
-        <p class="text-secondary small mb-0">
-            Developed in house with
-            <img src="https://static.djangoproject.com/img/logos/django-logo-negative.svg" alt="Django" height="22" style="vertical-align: bottom;">
+        <p class="cc-footer-meta">
+            &copy; 2026 Dan Herman. All rights reserved. &middot; Developed in-house with Django
         </p>
     </div>
 </footer>
@@ -122,12 +125,13 @@
         integrity="sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15"></script>
 
 <!-- Mermaid.js for diagrams (pinned version, SRI-pinned) -->
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.3/dist/mermaid.min.js"
+<script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.0/dist/mermaid.min.js"
         crossorigin="anonymous"
-        integrity="sha384-R63zfMfSwJF4xCR11wXii+QUsbiBIdiDzDbtxia72oGWfkT7WHJfmD/I/eeHPJyT"></script>
+        integrity="sha384-n1jHfucCtiftsu9hl/KCcarRUTI3jLj33rYUj5vXdu3PkUfNVZh6p9TcXnwiHLv/"></script>
 
 <!-- Custom JS -->
-<script src="{% static 'js/main.js' %}?v=2"></script>
+<script src="{% static 'js/main.js' %}?v=3"></script>
+<script src="{% static 'js/command_center.js' %}?v=17" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

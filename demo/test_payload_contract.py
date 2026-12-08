@@ -65,9 +65,10 @@ PUBLISHED_ENVELOPE_KEYS = frozenset({
     'remaining', 'conversation_id', 'expires_at', 'turn_id',
 })
 
-#: Keys that ride on an SSE frame body rather than on the answer envelope. `error` is
-#: both: it is a terminal frame's name and the key a failed JSON response carries.
-FRAME_KEYS = frozenset({'text', 'swap', 'label', 'stage', 'error', 'cite_labels'})
+#: Keys that ride on an SSE frame body or HTTP error response rather than on
+#: the answer envelope. `error` and `message` carry error codes and user-facing
+#: explanations when a request fails or a conversation reaches its turn limit.
+FRAME_KEYS = frozenset({'text', 'swap', 'label', 'stage', 'error', 'message', 'cite_labels'})
 
 #: The other three payloads the console reads, each with its own shape. They are named
 #: apart from the answer envelope rather than folded into it: a history row has no
@@ -345,7 +346,7 @@ class AskPathParityTests(TestCase):
         # each other — two paths that both wrote `None` would pass the check above.
         conversation = Conversation.objects.get(pk=json_body['conversation_id'])
         self.assertEqual(json_body['remaining'],
-                         settings.DEMO_DAILY_LIMIT - conversation.turn_count + 1)
+                         settings.DEMO_CREDIT_LIMIT - conversation.turn_count + 1)
         self.assertEqual(json_body['expires_at'],
                          conversation.expires_at.isoformat())
         expires = datetime.fromisoformat(json_body['expires_at'])

@@ -5,15 +5,22 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import path, include
 
+from demo import oauth as demo_oauth
+
 urlpatterns = [
     # Admin off the default path (S1-05); env-configurable via ADMIN_PATH.
     path(f'{settings.ADMIN_PATH}/', admin.site.urls),
     path('ckeditor5/', include('django_ckeditor_5.urls')),
-    # Login/logout ONLY (S1-06). auth.urls also mounts password_change/reset,
-    # which have no templates here (a 500 on every hit) and a password-reset
-    # email path makes no sense when accounts are issued, not self-registered.
-    path('accounts/login/', auth_views.LoginView.as_view(), name='login'),
+    # Login/logout + Social OAuth (Google & Microsoft, Phase 7).
+    path('accounts/login/', demo_oauth.DemoLoginView.as_view(), name='login'),
+    path(
+        'accounts/staff-login/',
+        auth_views.LoginView.as_view(template_name='registration/password_login.html'),
+        name='staff_login',
+    ),
     path('accounts/logout/', auth_views.LogoutView.as_view(), name='logout'),
+    path('accounts/oauth/<str:provider>/start/', demo_oauth.oauth_start, name='oauth_start'),
+    path('accounts/oauth/<str:provider>/callback/', demo_oauth.oauth_callback, name='oauth_callback'),
     path('demo/', include('demo.urls')),
     path('', include('content.urls'))
 ]

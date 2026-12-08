@@ -1,7 +1,57 @@
 /**
  * Main JavaScript for danielmherman.com
- * Handles: Mermaid diagrams, Prism syntax highlighting, Table of Contents
+ * Handles: First-party telemetry beacon, Mermaid diagrams, Prism syntax highlighting, Table of Contents
  */
+
+(function () {
+    'use strict';
+
+    window.dmhTrack = function (eventType, metadata) {
+        try {
+            var payload = JSON.stringify({
+                event_type: eventType,
+                path: window.location.pathname || '/',
+                metadata: metadata || {}
+            });
+            if (navigator.sendBeacon) {
+                var blob = new Blob([payload], { type: 'application/json' });
+                if (navigator.sendBeacon('/telemetry/event/', blob)) {
+                    return;
+                }
+            }
+            if (window.fetch) {
+                window.fetch('/telemetry/event/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payload,
+                    keepalive: true,
+                    credentials: 'same-origin'
+                }).catch(function () {});
+            }
+        } catch (err) {
+            // Telemetry failures must never disrupt navigation or UI actions.
+        }
+    };
+
+    function classifyOutboundHref(href) {
+        if (!href) return null;
+        var lower = href.toLowerCase();
+        if (lower.indexOf('mailto:dan@danielmherman.com') === 0) return 'email';
+        if (lower.indexOf('linkedin.com') !== -1) return 'linkedin';
+        if (lower.indexOf('github.com') !== -1) return 'github';
+        if (lower.indexOf('news.ycombinator.com') !== -1) return 'hackernews';
+        return null;
+    }
+
+    document.addEventListener('click', function (event) {
+        var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        if (!anchor) return;
+        var target = classifyOutboundHref(anchor.getAttribute('href'));
+        if (target && window.dmhTrack) {
+            window.dmhTrack('outbound_click', { target: target });
+        }
+    });
+})();
 
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize Mermaid with GitHub-like light theme

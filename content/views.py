@@ -1,15 +1,40 @@
 # content/views.py
+from functools import lru_cache
+import json
+import os
+import re
+from pathlib import Path
 from typing import Any
-from django.http import Http404
+from urllib.parse import urlparse
+from django.conf import settings
+from django.contrib.staticfiles import finders
+from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import render, get_object_or_404, redirect
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.views.generic import ListView, DetailView, TemplateView
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.cache import cache
 from django.utils.decorators import method_decorator
+from .architecture_layers import (
+    ARCHITECTURE_LAYERS,
+    build_hub_payload,
+    get_adjacent_layers,
+    get_layer_by_slug,
+)
 from .forms import ContactForm
 from .models import Category, Article, Project, ContactMessage
 from .sectioning import decorate_sections
+from .telemetry import (
+    client_ip,
+    hash_client_ip,
+    is_bot_request,
+    is_staff_excluded,
+    normalize_path,
+    record_funnel_event,
+    sanitize_client_metadata,
+)
 
 # The blog taxonomy shown as filter chips on the Articles hub. These are the
 # article categories; resume/projects/contact are separate site sections.
@@ -135,61 +160,32 @@ class ArticlePreviewView(DetailView):
     context_object_name = 'article'
     
     
+_RESUME_DATA_PATH = Path(__file__).resolve().parent / "resume_data.json"
+
+
+@lru_cache(maxsize=1)
+def _load_resume_data_cached() -> dict:
+    return json.loads(_RESUME_DATA_PATH.read_text(encoding="utf-8"))
+
+
+def _get_resume_data() -> dict:
+    """Load resume JSON cleanly; read fresh in DEBUG so local edits reflect on refresh."""
+    if settings.DEBUG:
+        return json.loads(_RESUME_DATA_PATH.read_text(encoding="utf-8"))
+    return _load_resume_data_cached()
+
+
 class ResumeView(TemplateView):
-    """Resume page — experience rendered as an animated vertical timeline."""
+    """Resume page — interactive career domain switcher + chronological timeline."""
     template_name = 'content/resume.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['experience'] = [
-            {
-                'period': 'April 2024 - Present',
-                'role': 'Machine Learning Engineer',
-                'company': 'Data Science Consulting, LLC',
-                'location': 'New York, NY',
-                'bullets': [
-                    'AI System Design, including agent runtime, MCP and RAG',
-                    'ML System Design, including high performance model training with scalable inference',
-                    'Industry expertise: high tech sales and marketing, urban transit, healthcare, ecommerce and fintech',
-                ],
-            },
-            {
-                'period': 'November 2019 - October 2022',
-                'role': 'Caregiving Career Break',
-                'description': 'I took a career break during the pandemic to raise my newborn daughter. During that period, I evaluated several career paths and by mid 2023, chose to pursue data science.',
-            },
-            {
-                'period': 'August 2017 - October 2019',
-                'role': 'Strategic Account Executive',
-                'company': 'Intellect Design (Fintech)',
-                'location': 'New York, NY',
-                'bullets': [
-                    'Built and executed go-to-market strategy for new customer acquisition of tier 1/2 banking segment',
-                    'Developed new business pipeline with $25 total contract value (TCV)',
-                    'Built and executed account based marketing strategy',
-                ],
-            },
-            {
-                'period': 'December 2014 - January 2015',
-                'role': 'Enterprise Account Executive',
-                'company': 'Backbase (Fintech)',
-                'location': 'New York, NY',
-                'bullets': [
-                    'Closed 2 tier 2 bank launch customers, including Keybank and Goldman Sachs',
-                    'Delivered $4.5 million in new business revenue in first 15 months',
-                ],
-            },
-            {
-                'period': 'December 2006 - October 2011',
-                'role': 'Enterprise Account Executive',
-                'company': 'Melbourne IT Group (Cybersecurity)',
-                'location': 'New York, NY',
-                'bullets': [
-                    'Global sales leader, 2011 - 2012',
-                    'Delivered $26 million in new business during 6 year period',
-                ],
-            },
-        ]
+        data = _get_resume_data()
+        domains = data['domains']
+        context['experience'] = data['experience']
+        context['resume_domains'] = domains
+        context['initial_domain'] = domains['complete']
         return context
 
 class ProjectListView(ListView):
@@ -233,11 +229,20 @@ class ProjectDetailView(DetailView):
         context['is_drilldown'] = project.drilldown
         if project.drilldown:
             context['sections'] = decorate_sections(project.content)
+            if project.slug == FLAGSHIP_PROJECT_SLUG:
+                context['serving_layers'] = [
+                    layer for layer in ARCHITECTURE_LAYERS if layer['plane'] == 'serving'
+                ]
+                context['governance_layers'] = [
+                    layer for layer in ARCHITECTURE_LAYERS if layer['plane'] == 'governance'
+                ]
+                context['initial_layer'] = ARCHITECTURE_LAYERS[0]
+                context['arch_hub_payload'] = build_hub_payload()
         return context
 
 
 class ProjectSectionView(DetailView):
-    """A single section of a drill-down project."""
+    """A single section or canonical architecture layer of a drill-down project."""
     model = Project
     template_name = 'content/project_section.html'
     context_object_name = 'project'
@@ -247,14 +252,30 @@ class ProjectSectionView(DetailView):
         # projects must not stay reachable by slug.
         return Project.objects.filter(is_active=True)
 
+    def get_template_names(self):
+        obj = getattr(self, 'object', None)
+        if obj and obj.drilldown and obj.slug == FLAGSHIP_PROJECT_SLUG:
+            if get_layer_by_slug(self.kwargs.get('section', '')) is not None:
+                return ['content/project_layer.html']
+        return [self.template_name]
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         project = self.object
         if not project.drilldown:
             raise Http404('This project does not use section pages.')
+        slug = self.kwargs['section']
+        if project.slug == FLAGSHIP_PROJECT_SLUG:
+            layer = get_layer_by_slug(slug)
+            if layer is not None:
+                adjacent = get_adjacent_layers(slug)
+                context['layer'] = layer
+                context['prev_layer'] = adjacent[0] if adjacent else None
+                context['next_layer'] = adjacent[1] if adjacent else None
+                return context
         sections = decorate_sections(project.content)
         section = next(
-            (s for s in sections if s['slug'] == self.kwargs['section']), None)
+            (s for s in sections if s['slug'] == slug), None)
         if section is None:
             raise Http404('No such section.')
         context['section'] = section
@@ -302,3 +323,147 @@ class ContactView(TemplateView):
         # crashing on PostgreSQL length limits.
         messages.error(request, 'Please correct the errors below.')
         return render(request, self.template_name, {'form': form})
+
+
+SHOWCASE_VIDEO_FILES = frozenset({
+    'video_1.mp4',
+    'video_2.mp4',
+    'video_3.mp4',
+    'video_4.mp4',
+})
+_RANGE_RE = re.compile(r'^bytes=(\d*)-(\d*)$')
+_VIDEO_CHUNK_BYTES = 64 * 1024
+
+
+def _iter_file_range(path: Path, start: int, length: int):
+    with open(path, 'rb') as fh:
+        fh.seek(start)
+        remaining = length
+        while remaining > 0:
+            chunk = fh.read(min(_VIDEO_CHUNK_BYTES, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+            yield chunk
+
+
+def showcase_video(request, filename: str):
+    """Serve allowlisted showcase MP4 clips with HTTP 206 byte-range support."""
+    if filename not in SHOWCASE_VIDEO_FILES:
+        raise Http404('Video not found.')
+
+    found = finders.find(f'videos/{filename}')
+    video_path = Path(found) if found else Path(settings.STATIC_ROOT) / 'videos' / filename
+    if not video_path.is_file():
+        raise Http404('Video not found.')
+
+    file_size = os.path.getsize(video_path)
+    range_header = request.META.get('HTTP_RANGE', '').strip()
+
+    if range_header:
+        match = _RANGE_RE.match(range_header)
+        if not match or (not match.group(1) and not match.group(2)):
+            resp = HttpResponse(status=416)
+            resp['Content-Range'] = f'bytes */{file_size}'
+            resp['Accept-Ranges'] = 'bytes'
+            return resp
+
+        start_str, end_str = match.group(1), match.group(2)
+        if start_str:
+            start = int(start_str)
+            end = int(end_str) if end_str else file_size - 1
+        else:
+            suffix = int(end_str)
+            start = max(0, file_size - suffix)
+            end = file_size - 1
+
+        if start >= file_size or end < start:
+            resp = HttpResponse(status=416)
+            resp['Content-Range'] = f'bytes */{file_size}'
+            resp['Accept-Ranges'] = 'bytes'
+            return resp
+
+        end = min(end, file_size - 1)
+        length = end - start + 1
+
+        if request.method == 'HEAD':
+            resp = HttpResponse(status=206, content_type='video/mp4')
+        else:
+            resp = StreamingHttpResponse(
+                _iter_file_range(video_path, start, length),
+                status=206,
+                content_type='video/mp4',
+            )
+        resp['Content-Range'] = f'bytes {start}-{end}/{file_size}'
+        resp['Content-Length'] = str(length)
+        resp['Accept-Ranges'] = 'bytes'
+        resp['Cache-Control'] = 'public, max-age=3600'
+        return resp
+
+    if request.method == 'HEAD':
+        resp = HttpResponse(status=200, content_type='video/mp4')
+    else:
+        resp = FileResponse(open(video_path, 'rb'), content_type='video/mp4')
+    resp['Content-Length'] = str(file_size)
+    resp['Accept-Ranges'] = 'bytes'
+    resp['Cache-Control'] = 'public, max-age=3600'
+    return resp
+
+
+TELEMETRY_BEACON_MAX_BYTES = 512
+TELEMETRY_BEACON_PER_MINUTE = 60
+
+
+@csrf_exempt
+@require_POST
+def telemetry_event(request):
+    """First-party engagement beacon for CSP-safe funnel telemetry (Phase 5)."""
+    origin = request.META.get('HTTP_ORIGIN', '').strip()
+    if origin:
+        origin_host = urlparse(origin).netloc.lower()
+        try:
+            expected_host = request.get_host().lower()
+        except Exception:
+            expected_host = ''
+        if not origin_host or not expected_host or origin_host != expected_host:
+            return HttpResponse(status=403)
+
+    if is_bot_request(request) or is_staff_excluded(request):
+        return HttpResponse(status=204)
+
+    if len(request.body or b'') > TELEMETRY_BEACON_MAX_BYTES:
+        return HttpResponse(status=400)
+
+    ip_hash = hash_client_ip(client_ip(request))
+    rate_key = f'telemetry-beacon:{ip_hash}'
+    count = cache.get(rate_key, 0)
+    if count >= TELEMETRY_BEACON_PER_MINUTE:
+        return HttpResponse(status=429)
+    cache.set(rate_key, count + 1, 60)
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return HttpResponse(status=400)
+
+    if not isinstance(payload, dict):
+        return HttpResponse(status=400)
+
+    event_type = payload.get('event_type')
+    if not isinstance(event_type, str):
+        return HttpResponse(status=400)
+
+    clean_meta = sanitize_client_metadata(event_type, payload.get('metadata'))
+    if clean_meta is None:
+        return HttpResponse(status=400)
+
+    raw_path = payload.get('path')
+    if raw_path is None:
+        clean_path = '/'
+    else:
+        clean_path = normalize_path(raw_path)
+        if clean_path is None:
+            return HttpResponse(status=400)
+
+    record_funnel_event(request, event_type, path=clean_path, metadata=clean_meta)
+    return HttpResponse(status=204)

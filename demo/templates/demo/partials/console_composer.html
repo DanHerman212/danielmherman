@@ -23,8 +23,8 @@ control and the two dropdowns.
             data-submit="live"
             data-lookup-url="{% url 'demo:patient_autocomplete' %}">
         {% csrf_token %}
-        <span class="patient-pill" id="cp-patient-pill" hidden>
-          <span id="cp-patient-label"></span>
+        <span class="patient-pill" id="cp-patient-pill"{% if not initial_patient %} hidden{% endif %}>
+          <span id="cp-patient-label">{% if initial_patient %}@{{ initial_patient.display_name }}{% endif %}</span>
           <button type="button" class="patient-pill-clear" id="cp-patient-clear"
                   aria-label="Remove the selected patient">
             <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -35,7 +35,7 @@ control and the two dropdowns.
                placeholder="Search for patient using @ command or /slash commands for agent requests"
                role="combobox" aria-expanded="false" aria-controls="cp-patient-list"
                aria-autocomplete="list" aria-haspopup="listbox"></textarea>
-        <input type="hidden" name="hadm_id" id="cp-patient-id" value="">
+        <input type="hidden" name="hadm_id" id="cp-patient-id" value="{% if initial_patient %}{{ initial_patient.hadm_id }}{% endif %}">
         <input type="hidden" name="chip" id="cp-command-intent" value="">
         <button type="submit" class="cp-send" aria-label="Send">
           <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>

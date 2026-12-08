@@ -70,6 +70,8 @@ CORE_TOOLS = frozenset({
 #: unavailable" over the top of a right answer.
 POLICY_REFUSALS = frozenset({
     "tool_call_limit",
+    "tool_call_limit_per_tool",
+    "tool_already_spent",
     "repeated_tool_call",
     # The agent refusing its own tool call because the model reached for an
     # admission this turn is not about, or put an identifier into a literature
@@ -167,7 +169,7 @@ class StreamedResponse(StreamingHttpResponse):
 
 
 def stream_frames(
-    user, trace, period, first, rest, conversation=None, asked='',
+    user, trace, claimed, first, rest, conversation=None, asked='',
 ):
     """Relay the agent's frames to the browser, then close.
 
@@ -210,7 +212,7 @@ def stream_frames(
                 # materialised.
                 if tools_errored(data):
                     logger.error('a2ui_ask: tool error in streamed answer trace=%s', trace or '-')
-                    DemoQuota.refund(user, period, trace=trace)
+                    DemoQuota.refund(user, claimed, trace=trace)
                     yield _sse('error', {
                         'error': UNAVAILABLE,
                         'remaining': DemoQuota.remaining(user),
@@ -237,7 +239,7 @@ def stream_frames(
 
             if event == 'error':
                 logger.error('a2ui_ask: stream failed mid-answer trace=%s: %s', trace or '-', data)
-                DemoQuota.refund(user, period, trace=trace)
+                DemoQuota.refund(user, claimed, trace=trace)
                 yield _sse('error', {
                     'error': UNAVAILABLE,
                     'remaining': DemoQuota.remaining(user),
@@ -250,7 +252,7 @@ def stream_frames(
         # it ever becomes reachable, the credit comes back rather than staying
         # spent on an answer that never arrived, and the browser is told rather
         # than left on its pending turn.
-        DemoQuota.refund(user, period, trace=trace)
+        DemoQuota.refund(user, claimed, trace=trace)
         yield _sse('error', {
             'error': UNAVAILABLE,
             'remaining': DemoQuota.remaining(user),

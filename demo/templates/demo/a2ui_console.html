@@ -50,11 +50,11 @@ of the scroll area while its own answer passes beneath it.
 {% block extra_js %}
 <script src="{% static 'js/copilot_shell.js' %}?v=2"></script>
 <script src="{% static 'js/copilot_app.js' %}?v=4"></script>
-<script src="{% static 'js/copilot_composer.js' %}?v=5"></script>
+<script src="{% static 'js/copilot_composer.js' %}?v=6"></script>
 {# The thread list, the cadence and the draft renderer go before the canvas, which is #}
 {# what boots and the only script that calls into any of them. Each exposes one frozen #}
 {# namespace. #}
-<script src="{% static 'js/copilot_threads.js' %}?v=2"></script>
+<script src="{% static 'js/copilot_threads.js' %}?v=3"></script>
 <script src="{% static 'js/copilot_tsv.js' %}?v=1"></script>
 <script src="{% static 'js/copilot_reveal.js' %}?v=2"></script>
 <script src="{% static 'js/copilot_draft.js' %}?v=1"></script>
@@ -65,6 +65,6 @@ of the scroll area while its own answer passes beneath it.
 <script src="{% static 'js/copilot_progress.js' %}?v=1"></script>
 <script src="{% static 'js/copilot_answer.js' %}?v=4"></script>
 <script src="{% static 'js/copilot_clipboard.js' %}?v=1"></script>
-<script src="{% static 'js/copilot_ask.js' %}?v=3"></script>
-<script src="{% static 'js/copilot_canvas.js' %}?v=43"></script>
+<script src="{% static 'js/copilot_ask.js' %}?v=4"></script>
+<script src="{% static 'js/copilot_canvas.js' %}?v=44"></script>
 {% endblock %}

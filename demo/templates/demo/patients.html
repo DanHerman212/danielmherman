@@ -1,0 +1,130 @@
+{% extends "demo/app_base.html" %}
+{% load static %}
+
+{% block title %}Synthetic Patient Directory | Enterprise Clinical Copilot{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'css/demo_guide.css' %}?v=4">
+{% endblock %}
+
+{% block content %}
+<div class="guide-page">
+  <header class="guide-topbar">
+    <div class="guide-topbar-inner">
+      <a class="guide-brand" href="{% url 'demo:a2ui_console' %}">
+        <svg class="guide-logo" viewBox="0 0 48 48" role="img" aria-hidden="true">
+          <rect x="1" y="1" width="46" height="46" rx="11" fill="#1f2937"/>
+          <text x="24" y="31" text-anchor="middle"
+                font-family="Inter, system-ui, sans-serif"
+                font-size="17" font-weight="700" letter-spacing="1"
+                fill="#ffffff">ECC</text>
+        </svg>
+        <span class="guide-brand-name">Enterprise Clinical Copilot</span>
+      </a>
+
+      <div class="guide-topbar-actions">
+        <a class="guide-nav-link" href="{% url 'demo:a2ui_console' %}">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Back to Live Demo</span>
+        </a>
+        <a class="guide-nav-link guide-nav-link-primary" href="{% url 'demo:guide' %}">
+          <i class="fa-regular fa-circle-question" aria-hidden="true"></i>
+          <span>User Guide</span>
+        </a>
+        <form class="guide-logout-form" method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="guide-logout-btn">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Log out</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="guide-main">
+    <section class="guide-hero">
+      <div class="guide-hero-top">
+        <h1>Synthetic Patient Directory</h1>
+        <span class="guide-badge">{{ patient_count }} Synthetic Records</span>
+      </div>
+      <p class="guide-subtitle">
+        Click on a patient card or line item to bring them into the copilot. Or just type <code class="guide-inline-code">@</code> with the first few letters to select a patient.
+      </p>
+    </section>
+
+    <!-- Recommended Starter Patients -->
+    <section class="dir-section" aria-labelledby="dir-starters-title">
+      <h2 id="dir-starters-title" class="showcase-eyebrow">Recommended Starter Patients</h2>
+      <div class="dir-starter-grid">
+        {% for item in featured_patients %}
+        <a class="dir-starter-card" href="{% url 'demo:a2ui_console' %}?patient={{ item.patient.hadm_id }}">
+          <h3 class="dir-patient-name">{{ item.patient.display_name }}</h3>
+          <p class="dir-starter-hint">{{ item.hint }}</p>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Searchable Full Cohort Directory -->
+    <section class="dir-section" aria-labelledby="dir-all-title">
+      <div class="dir-controls">
+        <div>
+          <h2 id="dir-all-title" class="showcase-eyebrow">All Synthetic Cohort Records</h2>
+        </div>
+        <span id="dir-count" class="dir-count-label">{{ patient_count }} of {{ patient_count }} synthetic patients</span>
+      </div>
+
+      <div class="dir-controls">
+        <div class="dir-search-wrap">
+          <i class="fa-solid fa-magnifying-glass dir-search-icon" aria-hidden="true"></i>
+          <label class="cp-sr-only" for="dir-search">Search synthetic patients</label>
+          <input id="dir-search" class="dir-search-input" type="search"
+                 placeholder="Filter by name, ID, rehab, emergency, prior admission..."
+                 autocomplete="off">
+        </div>
+
+        <div class="dir-filter-pills" role="group" aria-label="Cohort filters">
+          <button type="button" class="dir-filter-btn" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="dir-filter-btn" data-filter="emergency" aria-pressed="false">Emergency</button>
+          <button type="button" class="dir-filter-btn" data-filter="elective" aria-pressed="false">Elective</button>
+          <button type="button" class="dir-filter-btn" data-filter="prior" aria-pressed="false">Prior Admissions</button>
+          <button type="button" class="dir-filter-btn" data-filter="rehab" aria-pressed="false">Rehab / SNF</button>
+        </div>
+      </div>
+
+      <div class="dir-table-card">
+        <table class="dir-table">
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th class="dir-col-id">ID</th>
+              <th>Encounter Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for patient in patients %}
+            <tr class="dir-row"
+                data-href="{% url 'demo:a2ui_console' %}?patient={{ patient.hadm_id }}"
+                data-search="{{ patient.display_name }} {{ patient.hadm_id }} {{ patient.summary }}"
+                tabindex="0"
+                role="link">
+              <td>
+                <a class="dir-row-link" href="{% url 'demo:a2ui_console' %}?patient={{ patient.hadm_id }}">{{ patient.display_name }}</a>
+              </td>
+              <td class="dir-col-id"><span class="dir-hadm-tag">#{{ patient.hadm_id }}</span></td>
+              <td>{{ patient.summary }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        <p id="dir-empty" class="dir-empty-state" hidden>No synthetic patients match that filter.</p>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/demo_patients.js' %}?v=2"></script>
+{% endblock %}

@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.utils.html import format_html
 
-from .models import Conversation, DemoPatient, DemoQuota, Turn
+from .models import Conversation, DemoPatient, DemoQuota, SocialAccount, Turn
 
 
 @admin.register(DemoPatient)
@@ -15,12 +15,15 @@ class DemoPatientAdmin(admin.ModelAdmin):
 
 @admin.register(DemoQuota)
 class DemoQuotaAdmin(admin.ModelAdmin):
-    list_display = ('user', 'used', 'daily_limit', 'period_start', 'updated_at')
-    list_filter = ('period_start',)
-    search_fields = ('user__username',)
+    list_display = ('user', 'used', 'daily_limit', 'credits_remaining', 'refunds', 'updated_at')
+    search_fields = ('user__username', 'user__email')
     readonly_fields = ('updated_at',)
-    # `used` stays editable: raising someone's limit or clearing a counter
-    # mid-demo is the whole reason this is in the admin.
+    # `used` and `daily_limit` stay editable so an operator can raise an account's
+    # allowance or clear a counter directly in admin.
+
+    @admin.display(description='Remaining')
+    def credits_remaining(self, obj):
+        return max(obj.daily_limit - obj.used, 0)
 
 
 class TurnInline(admin.TabularInline):
@@ -71,6 +74,20 @@ class ConversationAdmin(admin.ModelAdmin):
     readonly_fields = ('user', 'patient', 'created_at', 'last_turn_at',
                        'expires_at', 'turn_count')
     inlines = (TurnInline,)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(SocialAccount)
+class SocialAccountAdmin(admin.ModelAdmin):
+    list_display = ('user', 'provider', 'email', 'created_at', 'last_login_at')
+    list_filter = ('provider', 'created_at', 'last_login_at')
+    search_fields = ('email', 'user__username', 'provider_uid')
+    readonly_fields = ('user', 'provider', 'provider_uid', 'email', 'created_at', 'last_login_at')
 
     def has_add_permission(self, request):
         return False

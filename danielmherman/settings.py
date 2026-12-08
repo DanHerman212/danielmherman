@@ -33,6 +33,16 @@ if ENVIRONMENT not in _ALLOWED_ENVIRONMENTS:
     )
 IS_PRODUCTION = ENVIRONMENT == 'production'
 
+if ENVIRONMENT == 'development':
+    _dotenv_path = BASE_DIR / '.env'
+    if _dotenv_path.is_file():
+        for _line in _dotenv_path.read_text(encoding='utf-8').splitlines():
+            _line = _line.strip()
+            if not _line or _line.startswith('#') or '=' not in _line:
+                continue
+            _k, _v = _line.split('=', 1)
+            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
+
 # Fail fast on missing prod config (S9-01) — these otherwise surface as opaque
 # runtime failures (empty /cloudsql/ host, 400s, 403s on every POST).
 if IS_PRODUCTION:
@@ -99,19 +109,18 @@ DEMO_AGENT_URL = os.environ.get('DEMO_AGENT_URL', '')
 # Generous on purpose: a cold agent instance and a cold MCP instance can land on
 # the same request, and both scale to zero.
 DEMO_AGENT_TIMEOUT = int(os.environ.get('DEMO_AGENT_TIMEOUT', '120'))
-DEMO_DAILY_LIMIT = int(os.environ.get('DEMO_DAILY_LIMIT', '25'))
+DEMO_CREDIT_LIMIT = int(
+    os.environ.get('DEMO_CREDIT_LIMIT', os.environ.get('DEMO_DAILY_LIMIT', '20'))
+)
+# Hard cap on active self-service demo accounts (env-configurable without code edits).
+DEMO_MAX_ACCOUNTS = int(os.environ.get('DEMO_MAX_ACCOUNTS', '100'))
 # How long a conversation may exist, and how many user turns it may hold. Both
-# are policy decisions, resettled on 2026-10-14 for the A2UI console (layer 8).
+# are policy decisions for the A2UI console (layer 8).
 #
 # The window is fixed from creation, so the retention promise is about the age of
-# a conversation rather than its idleness. It moved from 24 hours to seven days
-# because a day is shorter than an inpatient episode and shorter than the interval
-# over which a clinician works a case, and the console now holds several patients
-# in parallel. The ceiling is a hard limit rather than a polite one, because only
-# the first turn of a conversation spends a credit, which leaves it as the only
-# bound on what one credit buys; it moved from six to twenty along with the daily
-# allowance, the six having been chosen as a starting point rather than derived
-# from use.
+# a conversation rather than its idleness. Seven days gives a clinician room to
+# revisit a case, and the ceiling (20 turns) bounds what one credit buys since
+# only opening a conversation spends a credit and total credits do not reset.
 DEMO_CONVERSATION_TTL_HOURS = int(
     os.environ.get('DEMO_CONVERSATION_TTL_HOURS', '168')
 )
@@ -119,11 +128,12 @@ DEMO_CONVERSATION_TURN_CEILING = int(
     os.environ.get('DEMO_CONVERSATION_TURN_CEILING', '20')
 )
 # Refunds for failures that DID incur model spend (agent timeouts, tool
-# errors) are capped per user per day, or a request engineered to always fail
-# downstream turns the refund loop into unmetered Gemini spend (S1-09).
-# Provably-zero-spend failures (connection refused before dispatch) refund
-# without touching the cap.
-DEMO_DAILY_REFUND_CAP = int(os.environ.get('DEMO_DAILY_REFUND_CAP', '3'))
+# errors) are capped per account so a request engineered to always fail
+# downstream cannot turn the refund loop into unmetered Gemini spend (S1-09).
+# Provably-zero-spend failures (pre-dispatch refusals) refund without touching the cap.
+DEMO_REFUND_CAP = int(
+    os.environ.get('DEMO_REFUND_CAP', os.environ.get('DEMO_DAILY_REFUND_CAP', '5'))
+)
 # Agent calls block a sync-view worker thread for up to DEMO_AGENT_TIMEOUT.
 # Bounding them per instance keeps slow agent calls from exhausting the
 # thread pool and stalling the whole public site (S1-15).
@@ -294,9 +304,36 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'axes.middleware.AxesMiddleware',
+    'content.middleware.FunnelTelemetryMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+# ---------- FIRST-PARTY FUNNEL TELEMETRY (Phase 5) ----------
+# 'monthly' aligns visitor hashing with a 30-day evaluation cycle without storing
+# raw IP addresses; override with TELEMETRY_IP_HASH_WINDOW=daily if needed.
+TELEMETRY_IP_HASH_WINDOW = os.environ.get('TELEMETRY_IP_HASH_WINDOW', 'monthly').strip().lower()
+TELEMETRY_EXCLUDE_STAFF = True
+
+# ---------- SOCIAL OAUTH (Google & Microsoft, Phase 7) ----------
+def _optional_oauth_secret(env_var: str, secret_id: str) -> str:
+    val = os.environ.get(env_var, '').strip()
+    if val:
+        return val
+    if IS_PRODUCTION:
+        try:
+            return get_secret(secret_id).strip()
+        except Exception:
+            return ''
+    return ''
+
+
+OAUTH_GOOGLE_CLIENT_ID = _optional_oauth_secret('OAUTH_GOOGLE_CLIENT_ID', 'oauth-google-client-id')
+OAUTH_GOOGLE_CLIENT_SECRET = _optional_oauth_secret('OAUTH_GOOGLE_CLIENT_SECRET', 'oauth-google-client-secret')
+OAUTH_MICROSOFT_CLIENT_ID = _optional_oauth_secret('OAUTH_MICROSOFT_CLIENT_ID', 'oauth-microsoft-client-id')
+OAUTH_MICROSOFT_CLIENT_SECRET = _optional_oauth_secret('OAUTH_MICROSOFT_CLIENT_SECRET', 'oauth-microsoft-client-secret')
+OAUTH_START_MAX_PER_WINDOW = int(os.environ.get('OAUTH_START_MAX_PER_WINDOW', '10'))
+OAUTH_START_WINDOW_SECONDS = int(os.environ.get('OAUTH_START_WINDOW_SECONDS', '900'))
 
 # ---------- CONTENT SECURITY POLICY (S6-10 / S7-03) ----------
 # The backstop for a site that renders sanitized rich HTML plus CDN scripts:

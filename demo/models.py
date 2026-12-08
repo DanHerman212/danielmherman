@@ -60,12 +60,13 @@ class DemoPatient(models.Model):
 
 
 class DemoQuota(models.Model):
-    """A per-user daily allowance of agent calls.
+    """A per-user lifetime allowance of conversation request credits.
 
-    Every request costs a Gemini round trip and a Vertex prediction, so the
-    quota is a spend limit, not a politeness measure. It is enforced in the
-    database rather than in Python because two concurrent requests from the
-    same account must not both be allowed through on the same last credit.
+    Every new conversation costs a Gemini round trip and Vertex predictions, so
+    the quota is a hard spend limit that does not reset overnight. It is
+    enforced atomically in the database rather than in Python because concurrent
+    requests from the same account must not both be allowed through on the same
+    last credit.
     """
 
     user = models.OneToOneField(
@@ -73,21 +74,19 @@ class DemoQuota(models.Model):
         on_delete=models.CASCADE,
         related_name='demo_quota',
     )
+    # Kept as `daily_limit` in the schema so existing rows and manual overrides
+    # configured in Django Admin are preserved without data migration risk.
     daily_limit = models.PositiveSmallIntegerField(
-        default=10,
-        help_text='Requests permitted per calendar day.',
+        default=20,
+        verbose_name='Credit limit',
+        help_text='Total request credits permitted for this account (does not reset).',
     )
     used = models.PositiveSmallIntegerField(default=0)
-    # Refunds granted today for failures that still incurred model spend
-    # (agent timeout, downstream tool error). Capped by DEMO_DAILY_REFUND_CAP:
-    # unlimited refunds would let a request engineered to always fail
-    # downstream burn a Gemini round trip per attempt, forever (S1-09).
+    # Refunds granted for failures that still incurred model spend (agent
+    # timeout, downstream tool error). Capped by DEMO_REFUND_CAP so a request
+    # engineered to always fail downstream cannot burn unmetered spend (S1-09).
     refunds = models.PositiveSmallIntegerField(default=0)
-    # The day `used` refers to. Storing it beats a nightly cron: the counter
-    # resets lazily on the first request of a new day, so there is no scheduled
-    # job to fail silently and no window where a stale count blocks everyone.
-    # NOTE: rollover happens at midnight in TIME_ZONE (UTC here) for every
-    # user, not local midnight.
+    # Retained as creation date metadata; no longer resets `used`.
     period_start = models.DateField(default=timezone.localdate)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -96,77 +95,53 @@ class DemoQuota(models.Model):
         verbose_name_plural = 'demo quotas'
 
     def __str__(self):
-        return f'{self.user} — {self.used}/{self.daily_limit} on {self.period_start}'
+        return f'{self.user}: {self.used}/{self.daily_limit} credits used'
 
     @classmethod
     def consume(cls, user):
-        """Claim one credit. Returns the period (date) debited, or None.
-
-        The returned date is the claim token a later `refund` must present, so
-        a refund can only ever target the counter the consume actually
-        debited — not whatever day it happens to be by then (S1-07).
+        """Claim one credit. Returns True if debited, or False if exhausted.
 
         Every write here is a single UPDATE with the arithmetic evaluated by
-        the database. The read-modify-write version of this method — load the
-        row, `used += 1`, save — loses increments whenever two requests
-        overlap: both read 4, both write 5, and the limit quietly stops
-        holding. That failure is invisible in testing and only shows up on the
-        bill.
+        the database so concurrent requests cannot race past the limit.
         """
-        today = timezone.localdate()
-        quota, _ = cls.objects.get_or_create(
+        cls.objects.get_or_create(
             user=user,
-            defaults={'daily_limit': settings.DEMO_DAILY_LIMIT},
+            defaults={'daily_limit': settings.DEMO_CREDIT_LIMIT},
         )
-
-        # Roll the counter over if it belongs to an earlier day. Guarded by
-        # `period_start__lt`, so if two requests race the loser's UPDATE simply
-        # matches no rows.
-        cls.objects.filter(user=user, period_start__lt=today).update(
-            used=0, refunds=0, period_start=today
-        )
-
         granted = cls.objects.filter(
-            user=user, period_start=today, used__lt=F('daily_limit')
+            user=user, used__lt=F('daily_limit')
         ).update(used=F('used') + 1)
-        return today if granted else None
+        return bool(granted)
 
     @classmethod
-    def refund(cls, user, period, spent=True, trace=''):
+    def refund(cls, user, claimed=True, spent=True, trace=''):
         """Return a credit after a failure that was not the user's fault.
 
-        Without this an agent outage silently eats the day's allowance: the
-        credit was spent, no answer was produced, and the user has no way to
-        tell the difference.
-
-        `period` is the date `consume` returned; if the counter has since
-        rolled to a new day the UPDATE matches no rows and the stale credit is
-        dropped rather than deducted from the wrong day's count (S1-07).
+        `claimed` must be True only when this request debited a credit; follow-up
+        turns inside an already-open conversation pass False so they cannot
+        refund a credit they never spent.
 
         `spent=True` (the default) means the failed request still bought a
-        Gemini round trip upstream — those refunds are capped per day so a
-        request engineered to always fail downstream cannot loop the quota
-        (S1-09). Pass `spent=False` only for provably-zero-spend failures
-        (e.g. connection refused before dispatch), which refund freely.
+        Gemini round trip upstream. Those refunds are capped by DEMO_REFUND_CAP
+        so a request engineered to always fail downstream cannot loop the quota
+        (S1-09). Pass `spent=False` for provably-zero-spend failures (e.g.
+        pre-dispatch refusals), which refund freely.
 
-        Guarded by `used__gt=0` so a refund can never drive the counter
-        negative.
+        Guarded by `used__gt=0` so a refund can never drive the counter negative.
         """
-        qs = cls.objects.filter(user=user, period_start=period, used__gt=0)
+        if not claimed:
+            return
+        qs = cls.objects.filter(user=user, used__gt=0)
         if spent:
-            cap = settings.DEMO_DAILY_REFUND_CAP
+            cap = settings.DEMO_REFUND_CAP
             granted = qs.filter(refunds__lt=cap).update(
                 used=F('used') - 1, refunds=F('refunds') + 1
             )
             if not granted:
-                # The row is there and still holds a spent credit, so only the cap can
-                # have refused it. Checked rather than assumed, so a rolled-over period
-                # (a legitimate no-op) does not raise the alarm.
-                if cls.objects.filter(user=user, period_start=period,
-                                      used__gt=0).exists():
+                if cls.objects.filter(user=user, used__gt=0).exists():
                     logger.warning(
-                        'refund refused: daily refund cap of %s reached '
-                        'period=%s trace=%s', cap, period, trace or '-',
+                        'refund refused: refund cap of %s reached trace=%s',
+                        cap, trace or '-',
                     )
         else:
             qs.update(used=F('used') - 1)
@@ -175,9 +150,7 @@ class DemoQuota(models.Model):
     def remaining(cls, user):
         quota = cls.objects.filter(user=user).first()
         if quota is None:
-            return settings.DEMO_DAILY_LIMIT
-        if quota.period_start < timezone.localdate():
-            return quota.daily_limit
+            return settings.DEMO_CREDIT_LIMIT
         return max(quota.daily_limit - quota.used, 0)
 
 
@@ -483,3 +456,40 @@ class Profile(models.Model):
         if len(parts) == 1:
             return parts[0][0].upper()
         return (parts[0][0] + parts[-1][0]).upper()
+
+
+class SocialAccount(models.Model):
+    """External OpenID Connect identity (Google or Microsoft) linked to a User."""
+
+    PROVIDER_GOOGLE = 'google'
+    PROVIDER_MICROSOFT = 'microsoft'
+    PROVIDER_CHOICES = [
+        (PROVIDER_GOOGLE, 'Google'),
+        (PROVIDER_MICROSOFT, 'Microsoft'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='social_accounts',
+    )
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES, db_index=True)
+    provider_uid = models.CharField(max_length=255)
+    email = models.EmailField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['-last_login_at']
+        verbose_name = 'social account'
+        verbose_name_plural = 'social accounts'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['provider', 'provider_uid'],
+                name='unique_social_provider_uid',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.provider}:{self.email or self.provider_uid} -> {self.user}'
+
