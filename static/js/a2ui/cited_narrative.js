@@ -9,8 +9,8 @@ import z from 'zod';
 import { CITE_STYLES, MARKER, bindCitationMarkers } from './shared.js';
 
 const CLUSTER = new RegExp(
-  '([ \\t\\u00a0]*)(\\^\\[\\s*(?:PMID\\s*[:#]?\\s*)?\\d+\\s*\\]'
-  + '(?:[ \\t\\u00a0,]*\\^\\[\\s*(?:PMID\\s*[:#]?\\s*)?\\d+\\s*\\])*)'
+  '([ \\t\\u00a0]*)(\\^\\[\\s*(?:PMID\\s*(?:[:#]\\s*)?)?\\d+\\s*\\]'
+  + '(?:[ \\t\\u00a0,]*\\^\\[\\s*(?:PMID\\s*(?:[:#]\\s*)?)?\\d+\\s*\\])*)'
   + '([ \\t\\u00a0]*([.,;:!?]))?',
   'gi',
 );

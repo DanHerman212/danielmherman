@@ -5,7 +5,7 @@
 }
 
 .container {
-    max-width: 960;  /* or whatever width you prefer */
+    max-width: 960px;  /* or whatever width you prefer */
 }
 /* Default for home page cards */
 .card-img-top {
