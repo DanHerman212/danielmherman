@@ -48,3 +48,16 @@ demo/data/demo_fixtures/rag_*.json
 
 # Dev spikes
 static/spikes/
+
+# Defensive hardening (Wave 2.3D-1 / docker:S6470) — prevent local secrets,
+# IDE/analyzer state, local SQLite DBs, and unreleased dev videos from entering
+# Docker build contexts (at root or any nested subdirectory).
+**/.env.*
+**/.vscode/
+**/.sonarlint/
+**/*.sqlite3
+**/*.pem
+**/*.key
+**/*credentials*.json
+**/*service-account*.json
+content/static/videos/
