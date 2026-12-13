@@ -230,12 +230,6 @@ class ProjectDetailView(DetailView):
         if project.drilldown:
             context['sections'] = decorate_sections(project.content)
             if project.slug == FLAGSHIP_PROJECT_SLUG:
-                context['serving_layers'] = [
-                    layer for layer in ARCHITECTURE_LAYERS if layer['plane'] == 'serving'
-                ]
-                context['governance_layers'] = [
-                    layer for layer in ARCHITECTURE_LAYERS if layer['plane'] == 'governance'
-                ]
                 context['initial_layer'] = ARCHITECTURE_LAYERS[0]
                 context['arch_hub_payload'] = build_hub_payload()
         return context

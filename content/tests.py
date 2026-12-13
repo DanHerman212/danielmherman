@@ -730,6 +730,57 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertIn('$26M', joined)
 
 
+class ArchitectureHubOverhaulTests(TestCase):
+    """Track 3B: hero backdrop and Deep Dives removed; TB trace map and beat console wired."""
+
+    def test_flagship_project_renders_tb_trace_without_backdrop_or_deep_dives(self):
+        Project.objects.create(
+            title='Enterprise Clinical Copilot',
+            slug='enterprise-clinical-copilot',
+            description='ECC',
+            content='<h2>Overview</h2><p>x</p>',
+            drilldown=True,
+            is_active=True,
+        )
+
+        resp = self.client.get('/projects/enterprise-clinical-copilot/')
+        self.assertEqual(resp.status_code, 200)
+
+        self.assertNotContains(resp, 'arch-hero-backdrop')
+        self.assertNotContains(resp, 'ecc_hero_backdrop')
+        self.assertNotContains(resp, 'id="deep-dives"')
+        self.assertNotContains(resp, 'arch-dive-tile')
+
+        self.assertContains(resp, 'viewBox="0 0 820 648"')
+        self.assertContains(resp, 'arch-stage-grid')
+        self.assertContains(resp, 'id="arch-hub-data"')
+        self.assertContains(resp, 'id="arch-beat-title"')
+        self.assertContains(resp, 'id="arch-trace-btn"')
+
+        for layer_idx in range(1, 13):
+            self.assertContains(resp, f'data-layer="{layer_idx:02d}"')
+
+        for edge_id in (
+            'edge-01-02',
+            'edge-02-03',
+            'edge-03-04',
+            'edge-03-05',
+            'edge-03-08',
+            'edge-05-06',
+            'edge-05-07',
+        ):
+            self.assertContains(resp, f'id="{edge_id}"')
+
+        for tether_idx in range(9, 13):
+            self.assertContains(resp, f'id="tether-{tether_idx:02d}"')
+
+        self.assertNotIn('serving_layers', resp.context)
+        self.assertNotIn('governance_layers', resp.context)
+        hub_payload = resp.context['arch_hub_payload']
+        self.assertEqual(len(hub_payload['layers']), 12)
+        self.assertEqual(len(hub_payload['traceSteps']), 8)
+
+
 
 
 
