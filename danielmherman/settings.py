@@ -354,6 +354,7 @@ CONTENT_SECURITY_POLICY = {
                      'https://cdnjs.cloudflare.com', 'https://cdn.jsdelivr.net'],
         'img-src': [SELF, 'data:', 'https://storage.googleapis.com',
                     'https://static.djangoproject.com'],
+        'media-src': [SELF, 'https://storage.googleapis.com'],
         'connect-src': [SELF],
         'frame-src': ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
         'object-src': [NONE],

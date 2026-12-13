@@ -171,6 +171,7 @@ class CSPHeaderTests(TestCase):
         resp = self.client.get('/')
         policy = resp.headers.get('Content-Security-Policy', '')
         self.assertIn("default-src 'self'", policy)
+        self.assertIn("media-src 'self' https://storage.googleapis.com", policy)
         self.assertIn("object-src 'none'", policy)
 
     def test_nonce_is_emitted_on_pages_with_inline_scripts(self):
@@ -611,6 +612,92 @@ class FunnelTelemetryTests(TestCase):
         )
         self.assertEqual(resp_bad.status_code, 200)
         self.assertContains(resp_bad, 'Start timestamp could not be parsed.')
+
+
+class ShowcaseVideoTests(TestCase):
+    """Track 1A: showcase videos redirect to GCS in production and block unknown names."""
+
+    @override_settings(IS_PRODUCTION=True, GS_BUCKET_NAME='danielmherman-media')
+    def test_production_redirects_allowlisted_video_to_gcs(self):
+        resp = self.client.get('/videos/video_1.mp4')
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(
+            resp['Location'],
+            'https://storage.googleapis.com/danielmherman-media/videos/video_1.mp4',
+        )
+
+    @override_settings(IS_PRODUCTION=True, GS_BUCKET_NAME='danielmherman-media')
+    def test_unknown_video_returns_404_even_in_production(self):
+        resp = self.client.get('/videos/not_allowed.mp4')
+        self.assertEqual(resp.status_code, 404)
+
+
+class LegalPagesTests(TestCase):
+    """Track 1B: public /privacy/ and /terms/ pages and footer/login discovery links."""
+
+    def test_privacy_and_terms_render_publicly(self):
+        for route in ('/privacy/', '/terms/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'dan@danielmherman.com')
+            self.assertContains(resp, 'synthetic', html=False)
+
+    def test_homepage_and_login_link_to_privacy_and_terms(self):
+        for route in ('/', '/accounts/login/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'href="/privacy/"')
+            self.assertContains(resp, 'href="/terms/"')
+
+
+class CdnCacheControlTests(TestCase):
+    """Option B Cloud CDN safeguard: dynamic routes must never emit Cache-Control: public."""
+
+    def test_dynamic_routes_never_emit_public_cache_control(self):
+        for route in ('/', '/accounts/login/', '/privacy/', '/terms/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            cc = resp.headers.get('Cache-Control', '').lower()
+            self.assertNotIn('public', cc, f'{route} unexpectedly emitted public Cache-Control')
+
+        demo_landing = self.client.get('/demo/')
+        self.assertEqual(demo_landing.status_code, 302)
+        self.assertNotIn('public', demo_landing.headers.get('Cache-Control', '').lower())
+
+        user = get_user_model().objects.create_user(username='cdn_check', password='pw')
+        self.client.force_login(user)
+        console_resp = self.client.get('/demo/a2ui/')
+        self.assertEqual(console_resp.status_code, 200)
+        self.assertNotIn('public', console_resp.headers.get('Cache-Control', '').lower())
+
+        ask_resp = self.client.post(
+            '/demo/a2ui/ask/',
+            data=json.dumps({}),
+            content_type='application/json',
+        )
+        self.assertNotIn('public', ask_resp.headers.get('Cache-Control', '').lower())
+
+
+class ResumeDataIntegrityTests(TestCase):
+    """Track 1C: experience figures preserved and uncombined ($30.5M removed)."""
+
+    def test_experience_dollar_figures_and_no_combined_total(self):
+        from pathlib import Path
+
+        raw_text = (Path(__file__).resolve().parent / 'resume_data.json').read_text(
+            encoding='utf-8'
+        )
+        self.assertNotIn('30.5', raw_text)
+        data = json.loads(raw_text)
+        all_bullets = [
+            bullet
+            for role in data['experience']
+            for bullet in role.get('bullets', [])
+        ]
+        joined = '\n'.join(all_bullets)
+        self.assertIn('$25M', joined)
+        self.assertIn('$4.5M', joined)
+        self.assertIn('$26M', joined)
 
 
 

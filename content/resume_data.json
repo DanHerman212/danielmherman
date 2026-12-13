@@ -26,7 +26,7 @@
       "location": "New York, NY",
       "bullets": [
         "Built and executed go-to-market strategy for new customer acquisition across the Tier 1 and Tier 2 banking segment.",
-        "Developed M total contract value (TCV) new business pipeline.",
+        "Developed $25M total contract value (TCV) new business pipeline.",
         "Built and executed account based marketing strategy."
       ]
     },
@@ -38,7 +38,7 @@
       "location": "New York, NY",
       "bullets": [
         "Closed 2 Tier 2 bank launch customers, including KeyBank and Goldman Sachs.",
-        "Delivered .5M in new business revenue in the first 15 months."
+        "Delivered $4.5M in new business revenue in the first 15 months."
       ]
     },
     {
@@ -49,20 +49,20 @@
       "location": "New York, NY",
       "bullets": [
         "Global sales leader, 2011 to 2012.",
-        "Delivered M in new enterprise business over a 6 year tenure."
+        "Delivered $26M in new enterprise business over a 6 year tenure."
       ]
     }
   ],
   "domains": {
     "complete": {
       "domain_key": "complete",
-      "summary_lead": "Career spanning three calendar decades (2006 to Present) that unites regulated enterprise software revenue leadership ($30.5M closed across Melbourne IT Group and Backbase, plus $25M TCV pipeline at Intellect Design) with production machine learning and AI systems engineering.",
+      "summary_lead": "Career spanning three calendar decades (2006 to Present) that unites regulated enterprise software revenue leadership ($26M closed at Melbourne IT Group, $4.5M at Backbase, and $25M TCV pipeline at Intellect Design) with production machine learning and AI systems engineering.",
       "summary_support": "After nearly two decades of regulated enterprise B2B software sales leadership across cybersecurity and Tier 1 and Tier 2 banking, took a deliberate pandemic caregiving break (November 2019 to October 2022) to raise his newborn daughter before transitioning into ML and AI engineering and building the Enterprise Clinical Copilot across 12 layers on Google Cloud.",
       "snapshot_title": "Career Snapshot (2006 to Present)",
       "snapshot_items": [
         {
           "label": "Enterprise Revenue & Pipeline",
-          "value": "$30.5M closed ($26M Melbourne IT Group, $4.5M Backbase); $25M TCV pipeline (Intellect Design)"
+          "value": "$26M closed (Melbourne IT Group), $4.5M closed (Backbase), $25M TCV pipeline (Intellect Design)"
         },
         {
           "label": "Production AI Architecture",
@@ -121,7 +121,7 @@
           "metric_badge": "$26M Closed | Global Sales Leader",
           "details_paragraphs": [
             "Delivered $26M in new enterprise business over a 6 year tenure at Melbourne IT Group in New York, NY, driving sustained enterprise B2B software growth in the cybersecurity sector.",
-            "Served as Enterprise Account Executive (December 2006 to October 2011) and Global sales leader (2011 to 2012) across this 6 year tenure at Melbourne IT Group. Combined with $4.5M closed at Backbase, this track record totals $30.5M in closed new revenue prior to a deliberate pandemic caregiving break (November 2019 to October 2022) to raise his newborn daughter and a full transition into ML and AI engineering."
+            "Served as Enterprise Account Executive (December 2006 to October 2011) and Global sales leader (2011 to 2012) across this 6 year tenure at Melbourne IT Group, prior to a deliberate pandemic caregiving break (November 2019 to October 2022) to raise his newborn daughter and a full transition into ML and AI engineering."
           ]
         }
       ]
@@ -200,13 +200,13 @@
     },
     "sales_gtm": {
       "domain_key": "sales_gtm",
-      "summary_lead": "Enterprise sales and GTM leader with $30.5M in closed software revenue across regulated cybersecurity and banking, including $26M over a 6 year tenure at Melbourne IT Group and $4.5M in 15 months landing KeyBank and Goldman Sachs at Backbase. Developed $25M in Tier 1 and Tier 2 banking TCV pipeline at Intellect Design through go-to-market and account based marketing strategy.",
+      "summary_lead": "Enterprise sales and GTM leader across regulated cybersecurity and banking, delivering $26M over a 6 year tenure at Melbourne IT Group and $4.5M in 15 months landing KeyBank and Goldman Sachs at Backbase. Developed $25M in Tier 1 and Tier 2 banking TCV pipeline at Intellect Design through go-to-market and account based marketing strategy.",
       "summary_support": "Brings intellectual honesty, integrity, and collaborative teamwork across a nearly two-decade career that began in December 2006, moving from regulated enterprise software B2B sales leadership (December 2006 to October 2019) into full-stack Machine Learning and AI systems engineering. After a November 2019 to October 2022 pandemic caregiving break to raise his newborn daughter, he evaluated long-term career paths, committed by mid-2023 to dedicated data science, machine learning, and AI engineering, and has served as Machine Learning Engineer at Data Science Consulting, LLC from April 2024 to Present. Architecting the 12-layer Enterprise Clinical Copilot on Google Cloud strengthens technical pre-sales scoping and executive technical discovery by grounding technical conversations in real data limits, evaluation rigor, and production guardrails.",
       "snapshot_title": "Commercial Track Record & Career Arc",
       "snapshot_items": [
         {
           "label": "Closed Enterprise Revenue",
-          "value": "$30.5M across Cybersecurity & Fintech ($26M Melbourne IT Group; $4.5M Backbase)"
+          "value": "$26M at Melbourne IT Group (Cybersecurity); $4.5M at Backbase (Fintech)"
         },
         {
           "label": "Banking Pipeline & Market Entry",

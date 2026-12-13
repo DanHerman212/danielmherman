@@ -326,6 +326,16 @@ class ContactView(TemplateView):
         return render(request, self.template_name, {'form': form})
 
 
+class PrivacyPolicyView(TemplateView):
+    """Public privacy policy required for OAuth verification and transparency."""
+    template_name = 'content/privacy.html'
+
+
+class TermsOfServiceView(TemplateView):
+    """Public terms of service for danielmherman.com and the clinical demo."""
+    template_name = 'content/terms.html'
+
+
 SHOWCASE_VIDEO_FILES = frozenset({
     'video_1.mp4',
     'video_2.mp4',
@@ -349,9 +359,14 @@ def _iter_file_range(path: Path, start: int, length: int):
 
 
 def showcase_video(request, filename: str):
-    """Serve allowlisted showcase MP4 clips with HTTP 206 byte-range support."""
+    """Serve allowlisted showcase MP4 clips locally or redirect to GCS in production."""
     if filename not in SHOWCASE_VIDEO_FILES:
         raise Http404('Video not found.')
+
+    if settings.IS_PRODUCTION and getattr(settings, 'GS_BUCKET_NAME', ''):
+        return redirect(
+            f'https://storage.googleapis.com/{settings.GS_BUCKET_NAME}/videos/{filename}'
+        )
 
     found = finders.find(f'videos/{filename}')
     video_path = Path(found) if found else Path(settings.STATIC_ROOT) / 'videos' / filename

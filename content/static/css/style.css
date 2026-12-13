@@ -2960,6 +2960,98 @@ html {
     margin: 0;
 }
 
+.cc-footer-legal-link {
+    color: #64748b;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 0.15s ease;
+}
+
+.cc-footer-legal-link:hover {
+    color: #0f172a;
+}
+
+/* Legal Pages (/privacy/ & /terms/) */
+.cc-legal-page {
+    background-color: #f8fafc;
+    padding: 2rem 0 3.5rem;
+}
+
+.cc-legal-wrap {
+    max-width: 52rem;
+}
+
+.cc-legal-top {
+    margin-bottom: 1rem;
+}
+
+.cc-legal-back {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    text-decoration: none;
+}
+
+.cc-legal-back:hover {
+    color: #0284c7;
+}
+
+.cc-legal-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.cc-legal-eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #0284c7;
+    margin-bottom: 0.35rem;
+}
+
+.cc-legal-title {
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.5rem;
+}
+
+.cc-legal-meta {
+    font-size: 0.84rem;
+    color: #64748b;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cc-legal-card h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 1.5rem 0 0.5rem;
+}
+
+.cc-legal-card p,
+.cc-legal-card li {
+    font-size: 0.93rem;
+    line-height: 1.65;
+    color: #334155;
+}
+
+.cc-legal-card ul {
+    padding-left: 1.25rem;
+    margin: 0.4rem 0 0.9rem;
+}
+
+.cc-legal-card li + li {
+    margin-top: 0.35rem;
+}
+
 /* =========================================================================
    Phase 3: 12-Layer Progressive Disclosure Architecture Hub & Deep Dives
    ========================================================================= */

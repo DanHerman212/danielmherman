@@ -1,0 +1,84 @@
+{% extends 'content/base.html' %}
+
+{% block title %}Terms of Service | Dan Herman{% endblock %}
+{% block main_class %}cc-main{% endblock %}
+
+{% block content %}
+<div class="cc-legal-page">
+    <div class="cc-container cc-legal-wrap">
+        <div class="cc-legal-top">
+            <a href="{% url 'home' %}" class="cc-legal-back">&larr; Home</a>
+        </div>
+
+        <article class="cc-legal-card">
+            <div class="cc-legal-eyebrow">Legal &amp; Acceptable Use</div>
+            <h1 class="cc-legal-title">Terms of Service</h1>
+            <p class="cc-legal-meta">
+                Effective Date: December 13, 2026 &middot; Operator: Dan Herman (danielmherman.com) &middot; Contact:
+                <a href="mailto:dan@danielmherman.com">dan@danielmherman.com</a>
+            </p>
+
+            <h2>1. Acceptance of Terms</h2>
+            <p>
+                By accessing <strong>danielmherman.com</strong> or signing in to the <strong>Enterprise Clinical
+                Copilot</strong> demonstration, you agree to these Terms of Service and the accompanying
+                <a href="{% url 'privacy' %}">Privacy Policy</a>.
+            </p>
+
+            <h2>2. Software Engineering Demonstration Only — Not Medical Advice</h2>
+            <p>
+                Enterprise Clinical Copilot is an AI/ML software engineering portfolio project built with synthetic data
+                for technical evaluation purposes only.
+            </p>
+            <ul>
+                <li>
+                    Outputs are <strong>not medical advice, clinical diagnosis, prognosis, or treatment</strong>.
+                </li>
+                <li>
+                    Do not rely on any score, summary, explanation, or citation for patient care or clinical decision
+                    making.
+                </li>
+            </ul>
+
+            <h2>3. Synthetic Cohort &amp; Prohibited Conduct</h2>
+            <p>You agree not to:</p>
+            <ul>
+                <li>
+                    Enter real patient names, medical record numbers, Protected Health Information (PHI), or sensitive
+                    personal data into any prompt or form.
+                </li>
+                <li>
+                    Attempt to bypass authentication, rate limits, request quotas, prompt guardrails, or service
+                    boundaries.
+                </li>
+                <li>
+                    Use automated scripts, scrapers, or load tools to generate traffic against public endpoints without
+                    prior authorization.
+                </li>
+            </ul>
+
+            <h2>4. Usage Quotas &amp; Service Availability</h2>
+            <p>
+                Self-service demo accounts include a finite credit allowance (currently 20 conversation credits), and
+                stored conversations expire automatically after 7 days. Access may be rate-limited, modified, or
+                suspended at any time to preserve system stability and manage cloud compute costs.
+            </p>
+
+            <h2>5. Disclaimer of Warranties &amp; Limitation of Liability</h2>
+            <p>
+                This website and demonstration are provided on an <strong>&ldquo;AS IS&rdquo;</strong> and
+                <strong>&ldquo;AS AVAILABLE&rdquo;</strong> basis without warranties of any kind, express or implied. To
+                the fullest extent permitted by law, Dan Herman shall not be liable for any direct, indirect, incidental,
+                or consequential damages arising out of your use of, or inability to use, the site or demo.
+            </p>
+
+            <h2>6. Intellectual Property &amp; Contact</h2>
+            <p>
+                Site content, architecture documentation, and source code remain the property of Dan Herman unless
+                otherwise noted in the accompanying open-source repositories. Questions regarding these terms may be
+                sent to <a href="mailto:dan@danielmherman.com">dan@danielmherman.com</a>.
+            </p>
+        </article>
+    </div>
+</div>
+{% endblock %}

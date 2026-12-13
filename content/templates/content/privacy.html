@@ -1,0 +1,105 @@
+{% extends 'content/base.html' %}
+
+{% block title %}Privacy Policy | Dan Herman{% endblock %}
+{% block main_class %}cc-main{% endblock %}
+
+{% block content %}
+<div class="cc-legal-page">
+    <div class="cc-container cc-legal-wrap">
+        <div class="cc-legal-top">
+            <a href="{% url 'home' %}" class="cc-legal-back">&larr; Home</a>
+        </div>
+
+        <article class="cc-legal-card">
+            <div class="cc-legal-eyebrow">Legal &amp; OAuth Transparency</div>
+            <h1 class="cc-legal-title">Privacy Policy</h1>
+            <p class="cc-legal-meta">
+                Effective Date: December 13, 2026 &middot; Operator: Dan Herman (danielmherman.com) &middot; Contact:
+                <a href="mailto:dan@danielmherman.com">dan@danielmherman.com</a>
+            </p>
+
+            <h2>1. Overview</h2>
+            <p>
+                This Privacy Policy explains how <strong>danielmherman.com</strong> and the interactive
+                <strong>Enterprise Clinical Copilot</strong> demonstration collect, use, and retain information when you
+                browse the site, submit the contact form, or sign in with an external identity provider.
+            </p>
+
+            <h2>2. Information Collected via OAuth Sign-In</h2>
+            <p>
+                To prevent automated abuse of live AI model endpoints, self-service access to the interactive demo uses
+                OAuth 2.0 / OpenID Connect authentication (Google, Microsoft, and, when enabled, GitHub).
+            </p>
+            <ul>
+                <li>
+                    <strong>Minimal Scopes Requested:</strong> Only basic identity scopes (<code>openid</code>,
+                    <code>email</code>, <code>profile</code> for Google and Microsoft; <code>read:user</code> and
+                    <code>user:email</code> for GitHub) are requested.
+                </li>
+                <li>
+                    <strong>Fields Stored:</strong> Your provider user identifier, display name, and email address are
+                    used solely to create and authenticate your demo account and enforce per-account conversation credit
+                    limits (20 credits).
+                </li>
+                <li>
+                    <strong>No Broader Account Access:</strong> This application never requests, accesses, reads, or
+                    stores Gmail messages, Google Drive files, calendars, contacts, repositories, or any other third-party
+                    account data.
+                </li>
+            </ul>
+
+            <h2>3. Demo Conversations &amp; Synthetic Data Policy</h2>
+            <p>
+                All clinical records available in the Enterprise Clinical Copilot demo represent <strong>100% synthetic
+                patients</strong>. No real patient Protected Health Information (PHI) is stored in or returned by the
+                demonstration cohort.
+            </p>
+            <ul>
+                <li>
+                    Do not submit real patient identifiers, confidential personal data, or PHI in chat prompts.
+                </li>
+                <li>
+                    Conversation history is automatically purged on a rolling <strong>7-day (168-hour)</strong> schedule
+                    and accounts are capped at 20 conversation credits.
+                </li>
+                <li>
+                    Agent execution traces and optional feedback ratings (thumbs up/down) are logged for reliability and
+                    observability evaluation using synthetic patient context.
+                </li>
+            </ul>
+
+            <h2>4. Contact Form &amp; First-Party Telemetry</h2>
+            <ul>
+                <li>
+                    <strong>Contact Messages:</strong> Name, email, subject, and message submitted through the contact
+                    page are used solely to respond to your inquiry.
+                </li>
+                <li>
+                    <strong>Essential Cookies Only:</strong> Session and CSRF cookies are strictly necessary for login and
+                    form security; demo sessions expire when you close your browser. No third-party advertising
+                    cookies, tracking pixels, or data brokers are used.
+                </li>
+                <li>
+                    <strong>First-Party Engagement Metrics:</strong> Server-side page view and feature interaction events
+                    use a salted, one-way cryptographic IP hash rotated monthly so raw IP addresses are not retained in
+                    analytics records.
+                </li>
+            </ul>
+
+            <h2>5. Infrastructure &amp; Service Providers</h2>
+            <p>
+                This site runs on Google Cloud Platform (Cloud Run, Cloud SQL, Cloud Storage, and Vertex AI) and
+                self-hosted Langfuse observability infrastructure. Information is not sold or shared with third-party
+                advertisers.
+            </p>
+
+            <h2>6. Data Deletion &amp; Contact</h2>
+            <p>
+                You may delete individual demo conversations from the console sidebar at any time, or email
+                <a href="mailto:dan@danielmherman.com">dan@danielmherman.com</a> to request deletion of your OAuth demo
+                account and associated records.
+            </p>
+        </article>
+    </div>
+</div>
+{% endblock %}

@@ -72,6 +72,10 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
         <p class="cp-oauth-note">
           Self service sign in includes {{ credit_limit|default:20 }} request credits to speak with a live agent system
         </p>
+        <p class="cp-oauth-note">
+          By continuing, you agree to the <a href="{% url 'terms' %}">Terms of Service</a> and
+          <a href="{% url 'privacy' %}">Privacy Policy</a>.
+        </p>
       </div>
       {% endif %}
     </div>

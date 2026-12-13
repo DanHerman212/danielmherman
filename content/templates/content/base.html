@@ -27,7 +27,7 @@
     
     <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=45">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=46">
     {% block extra_css %}{% endblock %}
 </head>
 <body class="cc-body">
@@ -103,7 +103,9 @@
             </a>
         </div>
         <p class="cc-footer-meta">
-            &copy; 2026 Dan Herman. All rights reserved. &middot; Developed in-house with Django
+            &copy; 2026 Dan Herman. All rights reserved. &middot; Developed in-house with Django &middot;
+            <a href="{% url 'privacy' %}" class="cc-footer-legal-link">Privacy Policy</a> &middot;
+            <a href="{% url 'terms' %}" class="cc-footer-legal-link">Terms of Service</a>
         </p>
     </div>
 </footer>
@@ -131,7 +133,7 @@
 
 <!-- Custom JS -->
 <script src="{% static 'js/main.js' %}?v=3"></script>
-<script src="{% static 'js/command_center.js' %}?v=17" defer></script>
+<script src="{% static 'js/command_center.js' %}?v=18" defer></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

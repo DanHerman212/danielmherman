@@ -55,3 +55,6 @@ static/spikes/
 # Plain-text context bundles (generated for review, never committed)
 *-code-bundle.txt
 *-audit-slice.txt
+
+# Local showcase videos — hosted on Cloud Storage (gs://danielmherman-media/videos/) in production
+content/static/videos/

@@ -17,4 +17,6 @@ urlpatterns = [
     path('projects/<slug:slug>/<slug:section>/', views.ProjectSectionView.as_view(), name='project_section'),
     path('projects/<slug:slug>/', views.ProjectDetailView.as_view(), name='project_detail'),
     path('contact/', views.ContactView.as_view(), name='contact'),
+    path('privacy/', views.PrivacyPolicyView.as_view(), name='privacy'),
+    path('terms/', views.TermsOfServiceView.as_view(), name='terms'),
 ]

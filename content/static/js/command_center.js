@@ -17,7 +17,7 @@
     var WORKFLOW_CAPTIONS = {
         1: '<strong class="cc-cap-strong">Real-Time Risk, SHAP &amp; Literature Orchestration:</strong> Execute <code class="cc-inline-code">/ehr</code> to run live readmission inference with Shapley explanations and rank peer reviewed PubMed studies into a comparative risk matrix in ~10s. Other commands include <code class="cc-inline-code">/meds</code> and <code class="cc-inline-code">/labs</code> tables followed by context aware follow up questions.',
         2: '<strong class="cc-cap-strong">Multi-Turn Clinical Reasoning via an Evidence Ledger:</strong> Drill into complex patient histories and targeted <code class="cc-inline-code">/pubmed</code> literature using natural language. Every claim carries inline EHR and PMID citations backed by a stateful Evidence Ledger that eliminates redundant tool calls.',
-        3: '<strong class="cc-cap-strong">Literature &amp; Chart RAG:</strong> Placeholder caption for workflow preview 3.',
+        3: '<strong class="cc-cap-strong">Targeted PubMed Search &amp; Cross-Turn Evidence Ledger:</strong> Switch to Gregory Delgado and run <code class="cc-inline-code">/pubmed</code> to synthesize peer-reviewed orthopaedic cohorts with clickable PMID abstract drawers. Follow up in natural language to reconcile the patient\'s 9.5% readmission estimate against all four session studies while flagging non-30-day cohorts.',
         4: '<strong class="cc-cap-strong">Immutable Traceability &amp; Clinician Feedback:</strong> Follow a clinician\'s thumbs-up/down evaluation directly from the chat UI into version-controlled Langfuse execution traces, capturing step-by-step tool latencies, prompt versions, and audit-ready telemetry.'
     };
 
