@@ -40,9 +40,12 @@ MAX_QUESTION_CHARS = 2000
 # turn, and a caller that does not draw the rows should not pay for them.
 APPROVED_REQUEST_FIELDS = frozenset(
     {'question', 'hadm_id', 'chip', 'conversation_id', 'asked', 'stream_prose',
-     'follow_ups', 'intent'}
+     'follow_ups', 'intent', 'new_thread'}
 )
 
+# `new_thread` is a browser control field consumed locally in `threads.py` to open a
+# fresh thread once a conversation hits the 20-turn limit; it is never forwarded.
+#
 # Names a caller reaches for when it expects the copilot to remember the
 # conversation. Only `turns` does anything — it is the site's own replay of the
 # thread, and it is the one name the agent accepts. The rest are refused with that
@@ -158,59 +161,53 @@ def intent_for(payload):
         declared = declared.strip()
 
     hadm_id = payload.get('hadm_id')
-    if hadm_id is not None:
-        try:
-            hadm_id = int(hadm_id)
-        except (TypeError, ValueError):
-            return None, 'hadm_id must be an integer.'
-        if hadm_id <= 0:
-            return None, 'hadm_id must be positive.'
-        # The demo cohort is the server-side authorization boundary (S1-09):
-        # an id outside it is rejected BEFORE any credit is consumed or any
-        # agent spend happens — otherwise a nonexistent admission is a
-        # guaranteed downstream tool error that gets refunded every time,
-        # turning the refund loop into unmetered Gemini spend.
-        if not DemoPatient.objects.filter(pk=hadm_id).exists():
-            return None, 'Unknown admission id.'
+    if hadm_id is None:
+        return None, 'Choose a patient first.'
+    try:
+        hadm_id = int(hadm_id)
+    except (TypeError, ValueError):
+        return None, 'hadm_id must be an integer.'
+    if hadm_id <= 0:
+        return None, 'hadm_id must be positive.'
+    # The demo cohort is the server-side authorization boundary (S1-09):
+    # an id outside it is rejected BEFORE any credit is consumed or any
+    # agent spend happens — otherwise a nonexistent admission is a
+    # guaranteed downstream tool error that gets refunded every time,
+    # turning the refund loop into unmetered Gemini spend.
+    if not DemoPatient.objects.filter(pk=hadm_id).exists():
+        return None, 'Unknown admission id.'
 
-        chip = payload.get('chip')
-        if chip is not None:
-            if chip not in CHIP_NAMES:
-                return None, 'unknown chip.'
-            # Text beside a chip is forwarded rather than dropped. Which
-            # commands take the caller's words — and which refuse text as a
-            # second intention — is the agent's vocabulary to interpret, and it
-            # is the only layer that knows it: `routing.py` is the single owner
-            # of the command set. This side used to resolve it by keeping the
-            # chip and discarding the text, which is how a clinician who typed a
-            # topic got the previous answer back instead.
-            question = payload.get('question')
-            if isinstance(question, str) and question.strip():
-                q = question.strip()
-                if len(q) > MAX_QUESTION_CHARS:
-                    return None, f'Question exceeds {MAX_QUESTION_CHARS} characters.'
-                return with_declaration(
-                    {'chip': chip, 'hadm_id': hadm_id, 'question': q}, declared), None
-            return with_declaration(
-                {'chip': chip, 'hadm_id': hadm_id}, declared), None
-        # Free text sent alongside the selected patient: the agent embeds the
-        # admission in the question so it can ground the answer.
+    chip = payload.get('chip')
+    if chip is not None:
+        if chip not in CHIP_NAMES:
+            return None, 'unknown chip.'
+        # Text beside a chip is forwarded rather than dropped. Which
+        # commands take the caller's words — and which refuse text as a
+        # second intention — is the agent's vocabulary to interpret, and it
+        # is the only layer that knows it: `routing.py` is the single owner
+        # of the command set. This side used to resolve it by keeping the
+        # chip and discarding the text, which is how a clinician who typed a
+        # topic got the previous answer back instead.
         question = payload.get('question')
         if isinstance(question, str) and question.strip():
             q = question.strip()
             if len(q) > MAX_QUESTION_CHARS:
                 return None, f'Question exceeds {MAX_QUESTION_CHARS} characters.'
-            return with_declaration({'question': q, 'hadm_id': hadm_id}, declared), None
-        # Patient selected, nothing asked. This used to be forwarded: the agent had a
-        # default question for exactly this case, and that default ran the readmission
-        # model. The `/risk` command it belonged to was retired on 2026-10-26, so there
-        # is nothing to ask and nothing to spend a credit on — the honest answer is the
-        # refusal, not a turn about a question nobody asked.
-        return None, 'Ask a question, or pick a command.'
-
+            return with_declaration(
+                {'chip': chip, 'hadm_id': hadm_id, 'question': q}, declared), None
+        return with_declaration(
+            {'chip': chip, 'hadm_id': hadm_id}, declared), None
+    # Free text sent alongside the selected patient: the agent embeds the
+    # admission in the question so it can ground the answer.
     question = payload.get('question')
-    if not isinstance(question, str) or not question.strip():
-        return None, 'Provide either hadm_id or a non-empty question.'
-    if len(question) > MAX_QUESTION_CHARS:
-        return None, f'Question exceeds {MAX_QUESTION_CHARS} characters.'
-    return with_declaration({'question': question.strip()}, declared), None
+    if isinstance(question, str) and question.strip():
+        q = question.strip()
+        if len(q) > MAX_QUESTION_CHARS:
+            return None, f'Question exceeds {MAX_QUESTION_CHARS} characters.'
+        return with_declaration({'question': q, 'hadm_id': hadm_id}, declared), None
+    # Patient selected, nothing asked. This used to be forwarded: the agent had a
+    # default question for exactly this case, and that default ran the readmission
+    # model. The `/risk` command it belonged to was retired on 2026-10-26, so there
+    # is nothing to ask and nothing to spend a credit on — the honest answer is the
+    # refusal, not a turn about a question nobody asked.
+    return None, 'Ask a question, or pick a command.'

@@ -73,6 +73,9 @@
      nothing — and it is cleared before that submit awaits anything, so a second
      submission cannot inherit it. */
   var declaredIntent = '';
+  /* Set only when the clinician clicks "Start a new conversation (1 credit)" after
+     hitting the 20-turn ceiling on the pinned patient's thread. */
+  var startNewThreadHadm = '';
 
   /* The thread on screen and the patient it belongs to live in
      `copilot_threads.js`, along with the sidebar that renders them: they are facts
@@ -555,6 +558,7 @@
   }
 
   function clearContext() {
+    startNewThreadHadm = '';
     if (contextPatient) contextPatient.hidden = true;
     if (contextName) contextName.textContent = '';
     if (contextHadm) contextHadm.textContent = '';
@@ -571,6 +575,9 @@
 
   function setPatient(name, hadmId) {
     if (!name) return;
+    if (startNewThreadHadm && String(hadmId) !== startNewThreadHadm) {
+      startNewThreadHadm = '';
+    }
     if (patientLabel) patientLabel.textContent = name;
     if (patientPill) patientPill.hidden = false;
     if (patientField) patientField.value = String(hadmId);
@@ -590,9 +597,14 @@
     var declared = declaredIntent;
     declaredIntent = '';
 
+    var openingNew = Boolean(startNewThreadHadm && startNewThreadHadm === String(hadmId));
+    startNewThreadHadm = '';
+
     // Before anything is sent: the thread on screen must be this patient's, and the
-    // id sent must be that thread's.
-    await window.CopilotThreads.syncToPatient(hadmId);
+    // id sent must be that thread's (unless starting a fresh thread past the 20-turn cap).
+    if (!openingNew) {
+      await window.CopilotThreads.syncToPatient(hadmId);
+    }
 
     var chip = intentField ? intentField.value : '';
     var typed = input ? input.value.trim() : '';
@@ -633,7 +645,8 @@
       askUrl: askUrl,
       csrfToken: csrfToken(),
       hadmId: hadmId,
-      conversationId: window.CopilotThreads.conversationId(),
+      conversationId: openingNew ? null : window.CopilotThreads.conversationId(),
+      newThread: openingNew,
       declared: declared,
       chip: chip,
       question: typed,
@@ -653,11 +666,24 @@
       remaining: function (value) {
         if (remaining && value !== undefined) remaining.textContent = value;
       },
-      error: function (message, value) {
+      error: function (message, value, code) {
         failed = true;
         if (remaining && value !== undefined) remaining.textContent = value;
         block.finish();
         block.say(message, true);
+        if (code === 'conversation_full') {
+          var actionBtn = el('button', 'cp-new-thread-action');
+          actionBtn.type = 'button';
+          actionBtn.textContent = 'Start a new conversation (1 credit)';
+          actionBtn.addEventListener('click', function () {
+            startNewThreadHadm = String(hadmId);
+            feed.textContent = '';
+            window.CopilotThreads.forget();
+            updateContext(null);
+            if (input) input.focus();
+          });
+          block.prose.parentNode.appendChild(actionBtn);
+        }
       },
       threadGone: function () {
         window.CopilotThreads.forget();
@@ -778,6 +804,12 @@
     csrfToken: csrfToken,
     conversationUrl: conversationUrl,
   });
+
+  if (patientClear) {
+    patientClear.addEventListener('click', function () {
+      startNewThreadHadm = '';
+    });
+  }
 
   /* Where the tab left off, and the list it left off in. The thread module owns both:
      it reads the sidebar and restores the thread this tab was in. */

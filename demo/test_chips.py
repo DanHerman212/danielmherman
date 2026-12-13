@@ -21,7 +21,13 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-from demo.fixtures import CHIP_NAMES, CHIPS, SLASH_COMMANDS, chip_buttons, offered_commands
+from demo.fixtures import (
+    CHIP_NAMES,
+    CHIPS,
+    SLASH_COMMANDS,
+    chip_buttons,
+    offered_commands,
+)
 
 _ECC_ROOT = Path(__file__).resolve().parents[2] / 'enterprise_clinical_copilot'
 

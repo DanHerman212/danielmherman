@@ -9,9 +9,9 @@ import z from 'zod';
 import { CITE_STYLES, MARKER, bindCitationMarkers } from './shared.js';
 
 const CLUSTER = new RegExp(
-  '([ \\t\\u00a0]*)(\\^\\[\\s*(?:PMID\\s*[:#]?\\s*)?\\d+\\s*\\]'
-  + '(?:[ \\t\\u00a0,]*\\^\\[\\s*(?:PMID\\s*[:#]?\\s*)?\\d+\\s*\\])*)'
-  + '([ \\t\\u00a0]*([.,;:!?]))?',
+  '([ \\t\\u00a0]{0,16})(\\^\\[\\s{0,8}(?:PMID\\s{0,8}(?:[:#]\\s{0,8})?)?\\d{1,12}\\s{0,8}\\]'
+  + '(?:[ \\t\\u00a0,]{0,16}\\^\\[\\s{0,8}(?:PMID\\s{0,8}(?:[:#]\\s{0,8})?)?\\d{1,12}\\s{0,8}\\])*)'
+  + '([ \\t\\u00a0]{0,16}([.,;:!?]))?',
   'gi',
 );
 
@@ -168,7 +168,7 @@ class CitedNarrativeElement extends A2uiLitElement {
     }
     // Retried on every update until it lands: the provider arrives from context
     // and is not guaranteed to be there on the first update.
-    if (this._body === null && !this._failed) this._renderMarkdown(text);
+    if (this._body === null && !this._failed) void this._renderMarkdown(text);
   }
 
   async _renderMarkdown(text) {

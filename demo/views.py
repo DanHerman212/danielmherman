@@ -19,7 +19,8 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from .agent_client import ask as ask_agent  # noqa: F401
 from .agent_client import ask_stream as ask_agent_stream  # noqa: F401
@@ -27,11 +28,21 @@ from .ask.intent import (  # noqa: F401  (re-exported for the app namespace)
     APPROVED_REQUEST_FIELDS,
     CONVERSATION_FIELDS,
     MAX_QUESTION_CHARS,
-    asked_from as _asked_from,
-    intent_for as _intent_for,
-    unsupported_field_error as _unsupported_field_error,
-    with_declaration as _with_declaration,
-    with_replay as _with_replay,
+)
+from .ask.intent import (
+    asked_from as _asked_from,  # noqa: F401
+)
+from .ask.intent import (
+    intent_for as _intent_for,  # noqa: F401
+)
+from .ask.intent import (
+    unsupported_field_error as _unsupported_field_error,  # noqa: F401
+)
+from .ask.intent import (
+    with_declaration as _with_declaration,  # noqa: F401
+)
+from .ask.intent import (
+    with_replay as _with_replay,  # noqa: F401
 )
 from .ask.recall import (  # noqa: F401
     HISTORY_LIMIT,
@@ -47,14 +58,16 @@ from .ask.relay import (  # noqa: F401
     CORE_TOOLS,
     POLICY_REFUSALS,
     UNAVAILABLE,
-    tools_errored as _tools_errored,
+)
+from .ask.relay import (
+    tools_errored as _tools_errored,  # noqa: F401
 )
 from .ask.telemetry import attach_score as _attach_score  # noqa: F401
 from .ask.telemetry import feedback  # noqa: F401
 from .ask.views import _streaming_ask, a2ui_ask  # noqa: F401
 from .conversations import replay_turns  # noqa: F401
 from .fixtures import SLASH_COMMANDS
-from .models import DemoQuota, Profile
+from .models import DemoPatient, DemoQuota, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -66,14 +79,11 @@ logger = logging.getLogger(__name__)
 # --------------------------------------------------------------------------- #
 
 def landing(request):
-    """The public front door: the shell with no conversation behind it yet.
-
-    Reachable without a login so the project page can link straight to it rather
-    than dropping a visitor onto a sign-in form. The ask bar is deliberately
-    inert — the anonymous path that would answer here is not built, and an input
-    that appears to send is worse than one that plainly does not.
-    """
-    return render(request, 'demo/landing.html')
+    """Retired /demo/ front door: route directly to Live Console or OAuth Sign In."""
+    if request.user.is_authenticated:
+        return redirect('demo:a2ui_console')
+    console_url = reverse('demo:a2ui_console')
+    return redirect(f"{reverse('login')}?next={console_url}")
 
 
 @login_required
@@ -83,11 +93,22 @@ def a2ui_console(request):
     No patient list is passed. The redesign moves patient selection into the ask
     bar as an `@` command, so handing the page every patient would be the legacy
     rail rebuilt rather than a step away from it."""
+    initial_patient = None
+    raw_patient = request.GET.get('patient', '').strip()
+    if raw_patient:
+        try:
+            hadm_id = int(raw_patient)
+        except ValueError:
+            hadm_id = None
+        if hadm_id and hadm_id > 0:
+            initial_patient = DemoPatient.objects.filter(pk=hadm_id).first()
+
     return render(request, 'demo/a2ui_console.html', {
         # Who the shell is showing. `Profile` is where a social sign-in will
         # write a name and a picture; today it falls back to the account's own.
         'profile': Profile.for_user(request.user),
         'remaining': DemoQuota.remaining(request.user),
+        'initial_patient': initial_patient,
         # What the composer's `/` menu offers, from the one list in `fixtures.py`
         # that also names the intent each command sends.
         'commands': SLASH_COMMANDS,

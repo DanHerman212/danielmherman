@@ -1,13 +1,327 @@
 <!--content/templates/content/project_detail.html-->
 {% extends 'content/base.html' %}
-{% load content_extras %}
+{% load static content_extras %}
+
+{% block title %}{{ project.title }} — Architecture | Dan Herman{% endblock %}
+{% block main_class %}{% if is_drilldown and project.slug == 'enterprise-clinical-copilot' %}cc-main{% else %}py-4{% endif %}{% endblock %}
 
 {% block content %}
+{% if is_drilldown and project.slug == 'enterprise-clinical-copilot' %}
+<div class="arch-hub-page">
+
+    <!-- =================================================================
+         1. OPENING HEADER (Hero Treatment 1A + Plain English Copy)
+         ================================================================= -->
+    <section class="arch-band arch-band-opening">
+        <div class="arch-hero-backdrop" aria-hidden="true"></div>
+        <div class="cc-container arch-hero-inner">
+            <header class="arch-opening">
+                <div class="arch-utility-row">
+                    <a href="{% url 'home' %}" class="arch-utility-link">&larr; Home</a>
+                    <div class="arch-utility-actions">
+                        <a href="/demo/" class="arch-utility-primary">Live Demo</a>
+                        {% if project.github_link %}
+                        <a href="{{ project.github_link }}" class="arch-utility-link" target="_blank" rel="noopener">GitHub</a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="arch-opening-copy">
+                    <h1 class="arch-title">{{ project.title }}</h1>
+                    <p class="arch-lead">
+                        Every year, roughly 36 million Americans stay overnight in a hospital, and 15% to 20% of them return
+                        with an unplanned readmission within 30 days of discharge. During discharge rounds, doctors have
+                        minutes to piece together fragmented chart notes, lab trends, medication lists, and current clinical
+                        guidelines.
+                    </p>
+                    <p class="arch-sublead">
+                        This application gives clinicians a single workspace to review patient histories, estimate 30-day
+                        readmission risk with plain feature explanations, and check medical literature&mdash;tying every
+                        answer directly to verifiable chart data and published citations.
+                    </p>
+                </div>
+            </header>
+        </div>
+    </section>
+
+    <!-- =================================================================
+         2. AGENTIC WORKFLOW IN ACTION (Control-Flow Dir A + Lightened Beat Console)
+         ================================================================= -->
+    <section id="how-it-works" class="arch-band arch-band-works">
+        <div class="cc-container">
+            <div class="arch-works">
+            <div class="arch-works-head">
+                <div>
+                    <h2 class="arch-section-heading">Agentic Workflow in Action</h2>
+                    <p class="arch-section-hint">Step into each action in the control flow; or run a trace sequentially step by step.</p>
+                </div>
+
+                <div class="arch-trace-controls">
+                    <span id="arch-trace-counter" class="arch-trace-counter is-hidden"></span>
+                    <button id="arch-trace-prev-btn" type="button" class="arch-trace-sec-btn is-hidden">&larr; Prev</button>
+                    <button id="arch-trace-btn" type="button" class="arch-trace-primary-btn">Trace a Request</button>
+                    <button id="arch-trace-reset-btn" type="button" class="arch-trace-reset-btn is-hidden">Reset</button>
+                </div>
+            </div>
+
+            <!-- Illuminated Optical Stage + Sculpted 12-Layer Control-Flow SVG -->
+            <div class="arch-map-card">
+                <svg viewBox="0 0 1000 368" class="arch-svg-map" role="img" aria-label="Interactive twelve-layer agentic control-flow diagram of Enterprise Clinical Copilot">
+                    <defs>
+                        <linearGradient id="cf-edge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#0284c7" />
+                            <stop offset="60%" stop-color="#0ea5e9" />
+                            <stop offset="100%" stop-color="#0d9488" />
+                        </linearGradient>
+
+                        <filter id="cf-glow" x="-15%" y="-15%" width="130%" height="130%">
+                            <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0284c7" flood-opacity="0.22" />
+                        </filter>
+
+                        <marker id="cf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                            <path fill="#64748b" d="M 0 1.5 L 8.5 5 L 0 8.5 z" />
+                        </marker>
+                        <marker id="cf-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path fill="#0284c7" d="M 0 1.5 L 8.5 5 L 0 8.5 z" />
+                        </marker>
+                    </defs>
+
+                    <!-- Plane 1 Header -->
+                    <text x="18" y="20" class="cf-plane-label">
+                        ONLINE CONTROL FLOW &amp; SERVING PATH &middot; LAYERS 01&ndash;08
+                    </text>
+
+                    <!-- Governance Foundation Rail -->
+                    <rect class="cf-gov-rail" x="18" y="264" width="964" height="88" rx="14" />
+                    <text x="34" y="284" class="cf-plane-label">
+                        CROSS-CUTTING GOVERNANCE PLANES &middot; LAYERS 09&ndash;12
+                    </text>
+
+                    <!-- Vertical Governance Telemetry Tethers -->
+                    <line id="tether-09" class="cf-gov-tether" x1="138" y1="296" x2="138" y2="232" />
+                    <line id="tether-10" class="cf-gov-tether" x1="380" y1="296" x2="380" y2="232" />
+                    <line id="tether-11" class="cf-gov-tether" x1="622" y1="296" x2="622" y2="232" />
+                    <line id="tether-12" class="cf-gov-tether" x1="862" y1="296" x2="862" y2="232" />
+
+                    <!-- Curved Cubic Bezier Control-Flow Conduits -->
+                    <g id="edge-01-02" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 196 76 C 212 76, 218 76, 232 76" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 196 76 C 212 76, 218 76, 232 76" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-02-03" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 418 76 C 436 76, 442 76, 458 76" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 418 76 C 436 76, 442 76, 458 76" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-03-04" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 672 62 C 698 62, 698 48, 722 48" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 672 62 C 698 62, 698 48, 722 48" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-03-05" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 672 90 C 698 90, 698 118, 722 118" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 672 90 C 698 90, 698 118, 722 118" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-03-08" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 526 118 C 526 150, 342 138, 342 170" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 526 118 C 526 150, 342 138, 342 170" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-05-06" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 790 144 C 790 162, 600 144, 600 170" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 790 144 C 790 162, 600 144, 600 170" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <g id="edge-05-07" class="cf-edge-group">
+                        <path class="cf-edge-base" d="M 862 144 C 862 156, 862 158, 862 170" marker-end="url(#cf-arrow)" />
+                        <path class="cf-edge-pulse" d="M 862 144 C 862 156, 862 158, 862 170" marker-end="url(#cf-arrow-active)" />
+                    </g>
+
+                    <!-- Layer 01: Browser/BFF App-Window Frame -->
+                    <g id="map-node-01" class="cf-node" data-layer="01" tabindex="0" role="button" aria-label="01 Client and BFF">
+                        <rect class="cf-node-shell" x="18" y="46" width="178" height="60" rx="10" />
+                        <rect class="cf-node-accent-bar" x="18" y="46" width="178" height="6" rx="3" />
+                        <rect class="cf-node-icon" x="32" y="67" width="16" height="12" rx="2" />
+                        <line class="cf-node-icon" x1="36" y1="83" x2="44" y2="83" />
+                        <text x="58" y="79" class="cf-node-text">01 Client &amp; BFF</text>
+                    </g>
+
+                    <!-- Layer 02: Chamfered Perimeter Shield Polygon -->
+                    <g id="map-node-02" class="cf-node" data-layer="02" tabindex="0" role="button" aria-label="02 Edge and Front Door">
+                        <polygon class="cf-node-shell" points="244,46 406,46 418,58 418,94 406,106 244,106 232,94 232,58" />
+                        <path class="cf-node-icon" d="M 254 66 L 261 63 L 268 66 L 268 74 C 268 79 261 83 261 83 C 261 83 254 79 254 74 Z" />
+                        <text x="278" y="79" class="cf-node-text">02 Edge &amp; Front Door</text>
+                    </g>
+
+                    <!-- Layer 03: Central Orchestrator Control Core (Orbital Hub) -->
+                    <g id="map-node-03" class="cf-node cf-node-core" data-layer="03" tabindex="0" role="button" aria-label="03 Orchestrator">
+                        <rect class="cf-hub-orbit" x="456" y="28" width="220" height="96" rx="18" />
+                        <rect class="cf-node-shell" x="462" y="34" width="208" height="84" rx="14" />
+                        <circle class="cf-node-icon" cx="485" cy="71" r="6" />
+                        <circle class="cf-node-icon" cx="497" cy="63" r="2.5" />
+                        <circle class="cf-node-icon" cx="497" cy="79" r="2.5" />
+                        <line class="cf-node-icon" x1="490" y1="68" x2="495" y2="65" />
+                        <line class="cf-node-icon" x1="490" y1="74" x2="495" y2="77" />
+                        <text x="512" y="74" class="cf-node-text">03 Orchestrator</text>
+                        <text x="566" y="98" text-anchor="middle" class="cf-node-subtag">CONTROL LOOP CORE</text>
+                    </g>
+
+                    <!-- Layer 04: Angled Optical Gateway Prism -->
+                    <g id="map-node-04" class="cf-node" data-layer="04" tabindex="0" role="button" aria-label="04 Model Runtime and Gateway">
+                        <polygon class="cf-node-shell" points="736,22 982,22 972,74 726,74" />
+                        <path class="cf-node-icon" d="M 748 40 L 755 34 L 762 40 L 755 56 Z" />
+                        <text x="772" y="52" class="cf-node-text">04 Model Runtime &amp; Gateway</text>
+                    </g>
+
+                    <!-- Layer 05: Stepped MCP Manifold -->
+                    <g id="map-node-05" class="cf-node" data-layer="05" tabindex="0" role="button" aria-label="05 Tools and Grounding">
+                        <polygon class="cf-node-shell" points="726,92 968,92 982,106 982,144 726,144" />
+                        <path class="cf-node-icon" d="M 744 114 L 751 114 L 751 109 L 757 118 L 751 127 L 751 122 L 744 122 Z" />
+                        <text x="768" y="122" class="cf-node-text">05 Tools &amp; Grounding</text>
+                    </g>
+
+                    <!-- Layer 08: Memory & Session State (Store Cylinder Motif) -->
+                    <g id="map-node-08" class="cf-node" data-layer="08" tabindex="0" role="button" aria-label="08 Memory and Session State">
+                        <rect class="cf-node-shell" x="226" y="174" width="232" height="54" rx="12" />
+                        <ellipse class="cf-node-icon" cx="250" cy="193" rx="8" ry="3.5" />
+                        <path class="cf-node-icon" d="M 242 193 L 242 207 C 242 209 258 209 258 207 L 258 193" />
+                        <text x="268" y="205" class="cf-node-text">08 Memory &amp; Session State</text>
+                    </g>
+
+                    <!-- Layer 06: Custom ML Models (Beveled Predictor Card) -->
+                    <g id="map-node-06" class="cf-node" data-layer="06" tabindex="0" role="button" aria-label="06 Custom ML Models">
+                        <polygon class="cf-node-shell" points="488,174 700,174 712,186 712,228 488,228" />
+                        <polyline class="cf-node-icon" points="504,209 510,198 515,204 522,191" />
+                        <text x="532" y="205" class="cf-node-text">06 Custom ML Models</text>
+                    </g>
+
+                    <!-- Layer 07: Data & Indexes (Cylinder Index Motif) -->
+                    <g id="map-node-07" class="cf-node" data-layer="07" tabindex="0" role="button" aria-label="07 Data and Indexes">
+                        <rect class="cf-node-shell" x="742" y="174" width="240" height="54" rx="12" />
+                        <ellipse class="cf-node-icon" cx="768" cy="193" rx="8" ry="3.5" />
+                        <path class="cf-node-icon" d="M 760 193 L 760 207 C 760 209 776 209 776 207 L 776 193" />
+                        <line class="cf-node-icon" x1="760" y1="200" x2="776" y2="200" />
+                        <text x="786" y="205" class="cf-node-text">07 Data &amp; Indexes</text>
+                    </g>
+
+                    <!-- Layer 09: Evaluation -->
+                    <g id="map-node-09" class="cf-node" data-layer="09" tabindex="0" role="button" aria-label="09 Evaluation">
+                        <rect class="cf-node-shell" x="34" y="296" width="214" height="42" rx="9" />
+                        <polyline class="cf-node-icon" points="52,317 57,322 66,312" />
+                        <text x="76" y="321" class="cf-node-text">09 Evaluation</text>
+                    </g>
+
+                    <!-- Layer 10: Observability -->
+                    <g id="map-node-10" class="cf-node" data-layer="10" tabindex="0" role="button" aria-label="10 Observability">
+                        <rect class="cf-node-shell" x="274" y="296" width="214" height="42" rx="9" />
+                        <polyline class="cf-node-icon" points="290,318 295,318 298,311 302,324 306,316 310,318" />
+                        <text x="320" y="321" class="cf-node-text">10 Observability</text>
+                    </g>
+
+                    <!-- Layer 11: Security & Identity -->
+                    <g id="map-node-11" class="cf-node" data-layer="11" tabindex="0" role="button" aria-label="11 Security and Identity">
+                        <rect class="cf-node-shell" x="514" y="296" width="214" height="42" rx="9" />
+                        <rect class="cf-node-icon" x="530" y="315" width="12" height="9" rx="2" />
+                        <path class="cf-node-icon" d="M 533 315 L 533 312 C 533 309 539 309 539 312 L 539 315" />
+                        <text x="552" y="321" class="cf-node-text">11 Security &amp; Identity</text>
+                    </g>
+
+                    <!-- Layer 12: Delivery (CI/CD) -->
+                    <g id="map-node-12" class="cf-node" data-layer="12" tabindex="0" role="button" aria-label="12 Delivery CI/CD">
+                        <rect class="cf-node-shell" x="754" y="296" width="214" height="42" rx="9" />
+                        <circle class="cf-node-icon" cx="772" cy="312" r="2.5" />
+                        <circle class="cf-node-icon" cx="772" cy="324" r="2.5" />
+                        <circle class="cf-node-icon" cx="783" cy="318" r="2.5" />
+                        <line class="cf-node-icon" x1="774" y1="313" x2="781" y2="317" />
+                        <line class="cf-node-icon" x1="774" y1="323" x2="781" y2="319" />
+                        <text x="794" y="321" class="cf-node-text">12 Delivery (CI/CD)</text>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Lightened Editorial Caption-Beat Console -->
+            <div class="arch-beat-card">
+                <div class="arch-beat-bar" aria-hidden="true"></div>
+                <div class="arch-beat-body">
+                    <div class="arch-beat-head">
+                        <h3 id="arch-beat-title" class="arch-beat-title">{{ initial_layer.id }} {{ initial_layer.name }}</h3>
+                        <span id="arch-beat-badge" class="arch-beat-badge">Selected Layer</span>
+                    </div>
+                    <p id="arch-beat-summary" class="arch-beat-summary">{{ initial_layer.beat_summary }}</p>
+
+                    <div class="arch-beat-meta">
+                        <div class="arch-beat-meta-col">
+                            <div class="arch-beat-meta-label">Purpose</div>
+                            <div id="arch-beat-purpose" class="arch-beat-meta-val">{{ initial_layer.purpose }}</div>
+                        </div>
+                        <div class="arch-beat-meta-col">
+                            <div class="arch-beat-meta-label">Key Boundary</div>
+                            <div id="arch-beat-boundary" class="arch-beat-meta-val">{{ initial_layer.boundary }}</div>
+                        </div>
+                        <div class="arch-beat-meta-col">
+                            <div class="arch-beat-meta-label">Core Stack</div>
+                            <div id="arch-beat-stack" class="arch-beat-meta-val">{{ initial_layer.stack }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- =================================================================
+         3. DEEP DIVES (Lightened Sky-Slate Clickable Layer Tiles)
+         ================================================================= -->
+    <section id="deep-dives" class="arch-band arch-band-dives">
+        <div class="cc-container">
+            <div class="arch-dives">
+                <div class="arch-dives-head">
+                    <h2 class="arch-section-heading">Deep Dives</h2>
+                    <p class="arch-section-hint">
+                        Select any layer to open its dedicated architecture page with a boundary diagram, technical terms, and stack context.
+                    </p>
+                </div>
+
+                <div class="arch-dive-group">
+                    <div class="arch-dive-group-label">Online Serving Path (Layers 01&ndash;08)</div>
+                    <div class="arch-dive-grid">
+                        {% for layer in serving_layers %}
+                        <a href="{% url 'project_section' project.slug layer.slug %}" class="arch-dive-tile">
+                            <span class="arch-dive-left">
+                                <span class="arch-dive-num">{{ layer.id }}</span>
+                                <span class="arch-dive-name">{{ layer.name }}</span>
+                            </span>
+                            <span class="arch-dive-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="arch-dive-group">
+                    <div class="arch-dive-group-label">Cross-Cutting Governance Planes (Layers 09&ndash;12)</div>
+                    <div class="arch-dive-grid">
+                        {% for layer in governance_layers %}
+                        <a href="{% url 'project_section' project.slug layer.slug %}" class="arch-dive-tile">
+                            <span class="arch-dive-left">
+                                <span class="arch-dive-num">{{ layer.id }}</span>
+                                <span class="arch-dive-name">{{ layer.name }}</span>
+                            </span>
+                            <span class="arch-dive-arrow" aria-hidden="true">&rarr;</span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+{% elif is_drilldown %}
 <div class="container">
-    <!-- Title -->
     <h1 class="mb-4">{{ project.title }}</h1>
 
-    {% if is_drilldown %}
     <!-- Drill-down landing: the section cards ARE the page; each section is
          its own URL. -->
     <div class="row">
@@ -38,7 +352,16 @@
         </div>
     </div>
 
-    {% else %}
+    <hr class="my-4">
+    <a href="{% url 'projects' %}" class="btn btn-secondary">
+        &larr; Back to Projects
+    </a>
+</div>
+
+{% else %}
+<div class="container">
+    <h1 class="mb-4">{{ project.title }}</h1>
+
     <!-- Classic linear layout -->
     <div class="row">
         <!-- Main Content Column -->
@@ -59,11 +382,18 @@
             {% include 'content/_project_sidebar.html' %}
         </div>
     </div>
-    {% endif %}
 
     <hr class="my-4">
     <a href="{% url 'projects' %}" class="btn btn-secondary">
-        ← Back to Projects
+        &larr; Back to Projects
     </a>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if is_drilldown and project.slug == 'enterprise-clinical-copilot' %}
+{{ arch_hub_payload|json_script:"arch-hub-data" }}
+<script src="{% static 'js/architecture_hub.js' %}?v=2" defer></script>
+{% endif %}
 {% endblock %}

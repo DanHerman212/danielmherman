@@ -1,8 +1,7 @@
 # demo/urls.py
 from django.urls import path
 
-from . import views
-from . import guide_views
+from . import guide_views, views
 
 app_name = 'demo'
 
@@ -26,6 +25,7 @@ urlpatterns = [
          name='conversation_delete'),
     # How the reader rated a turn. Logged, not stored: see `views.feedback`.
     path('api/feedback/', views.feedback, name='feedback'),
-    # Demo User Guide — static, journey-structured.
+    # Demo User Guide and Synthetic Patient Directory
     path('guide/', guide_views.guide, name='guide'),
+    path('patients/', guide_views.patient_directory, name='patients'),
 ]

@@ -108,3 +108,47 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.subject}"
+
+
+class FunnelEvent(models.Model):
+    """First-party server-side funnel telemetry event (Phase 5)."""
+
+    EVENT_PAGE_VIEW = 'page_view'
+    EVENT_RESUME_LENS_TOGGLE = 'resume_lens_toggle'
+    EVENT_RESUME_PRINT = 'resume_print'
+    EVENT_VIDEO_PLAY = 'video_play'
+    EVENT_OUTBOUND_CLICK = 'outbound_click'
+    EVENT_OAUTH_START = 'oauth_start'
+
+    EVENT_CHOICES = [
+        (EVENT_PAGE_VIEW, 'Page View'),
+        (EVENT_RESUME_LENS_TOGGLE, 'Resume Lens Toggle'),
+        (EVENT_RESUME_PRINT, 'Resume Print / PDF'),
+        (EVENT_VIDEO_PLAY, 'Showcase Video Play'),
+        (EVENT_OUTBOUND_CLICK, 'Outbound Contact Click'),
+        (EVENT_OAUTH_START, 'OAuth Sign-In Start'),
+    ]
+
+    event_type = models.CharField(max_length=32, choices=EVENT_CHOICES, db_index=True)
+    path = models.CharField(max_length=255, db_index=True)
+    referrer_host = models.CharField(max_length=255, blank=True, db_index=True)
+    referrer_url = models.CharField(max_length=500, blank=True)
+    utm_source = models.CharField(max_length=100, blank=True, db_index=True)
+    utm_medium = models.CharField(max_length=100, blank=True)
+    utm_campaign = models.CharField(max_length=100, blank=True)
+    ip_hash = models.CharField(max_length=32, db_index=True)
+    is_authenticated = models.BooleanField(default=False, db_index=True)
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['event_type', 'created_at']),
+            models.Index(fields=['created_at', 'ip_hash']),
+        ]
+        verbose_name = 'Funnel Event'
+        verbose_name_plural = 'Funnel Events'
+
+    def __str__(self):
+        return f"{self.event_type} {self.path} ({self.created_at:%Y-%m-%d %H:%M})"

@@ -1,0 +1,84 @@
+name: Offline CI Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  offline-gate:
+    name: Ruff, Bandit, ESLint, Boundaries, Django & JS Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Python dependencies
+        run: |
+          pip install --quiet --no-cache-dir --only-binary :all: \
+            asgiref==3.11.0 \
+            Django==6.0.8 \
+            django-ckeditor-5==0.2.20 \
+            pillow==12.3.0 \
+            sqlparse==0.6.0 \
+            "uvicorn[standard]==0.34.0" \
+            psycopg2-binary==2.9.10 \
+            "django-storages[google]==1.14.4" \
+            google-cloud-secret-manager==2.21.0 \
+            whitenoise==6.8.2 \
+            channels==4.2.0 \
+            channels-redis==4.2.1 \
+            nh3==0.3.7 \
+            django-csp==4.0 \
+            django-axes==8.3.1 \
+            google-auth==2.56.2 \
+            requests==2.34.2 \
+            ruff==0.17.6 \
+            bandit==1.9.4
+
+      - name: Install JavaScript dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build frontend JS bundles
+        run: npm run build
+
+      - name: Collect static files manifest
+        env:
+          ENVIRONMENT: collectstatic
+        run: python manage.py collectstatic --noinput
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Bandit SAST
+        run: bandit -ll -q -r content/ demo/ danielmherman/ --exclude "*tests*,*test_*.py"
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Architecture layer-separation & frontend boundary gate
+        env:
+          ENVIRONMENT: development
+        run: python manage.py test demo.test_layer_separation demo.test_frontend_boundaries --verbosity 1
+
+      - name: Full offline Django test suite
+        env:
+          ENVIRONMENT: development
+        run: python manage.py test --verbosity 1
+
+      - name: Full frontend JS test suite
+        run: npm test

@@ -1,35 +1,475 @@
-<!-- content/templates/content/home.html-->
- {% extends 'content/base.html' %}
- {% load content_extras %}
+{% extends 'content/base.html' %}
+{% load static %}
 
- {% block content %}
- <div class="container">
-    <!-- Hero Section -->
-     <div class="text-center rounded"> 
-        <!-- <p class="lead">Tech, Music and Enlightenment</p>
-        </div> -->
-        <!-- <a href="{% url 'contact' %}" class="btn btn-primary btn-lg">Get in Touch</a>
-     </div> -->
-    <!-- Featured Articles-->
-     <div class="row mt-5">
-        <h2 class="mb-4">Latest Articles</h2>
-        {% for article in featured_articles %}
-        <div class="col-md-4 mb-4">
-            <div class="card h-100">
-                {% if article.featured_image %}
-                <img src="{{ article.featured_image.url }}" class="card-img-top" alt="{{ article.title}}">
-                {% endif %}
-                <div class="card-body">
-                    <h5 class="card-title">{{ article.title }}</h5>
-                    <p class="card-text">{{ article.content|striptags|first_sentence }}</p>
-                    <a href="{% url 'article_detail' article.slug %}" class="btn btn-primary">Read More</a>
+{% block title %}Dan Herman | Full-Stack AI &amp; ML Engineer{% endblock %}
+{% block main_class %}cc-main{% endblock %}
+
+{% block content %}
+<!-- =========================================================================
+     2. BIO SECTION
+     ========================================================================= -->
+<section id="bio" class="cc-bio-section">
+    <div class="cc-container cc-bio-inner">
+        <div class="cc-bio-content">
+            <div class="cc-eyebrow">Bio</div>
+            <p class="cc-bio-copy">
+                Machine Learning and AI Engineer, here to help you understand the capability of AI and build your ideas
+                into software that works, the way you expect it to.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================================
+     4. PROJECTS SECTION: ENTERPRISE CLINICAL COPILOT
+     ========================================================================= -->
+<section id="projects" class="cc-projects-section">
+    <div class="cc-container">
+
+        <!-- Project Title & Subtitle -->
+        <div class="cc-proj-head">
+            <div class="cc-eyebrow">Projects</div>
+            <div class="cc-proj-head-row">
+                <div>
+                    <h1 class="cc-proj-title">Enterprise Clinical Copilot</h1>
+                    <p class="cc-proj-subtitle">
+                        Full stack AI for doctors - end to end decision support system, giving clinicians advanced agent
+                        systems with thoughtful UX, to help reduce unplanned readmission risk.
+                    </p>
                 </div>
-                <div class="card-footer text-muted">
-                    {{ article.published_date|date:"F d, Y" }}
+                <div class="cc-proj-head-action">
+                    <a href="/projects/enterprise-clinical-copilot/" class="cc-arch-btn">
+                        <span>Application Overview &amp; Architecture</span>
+                        <span aria-hidden="true">&rarr;</span>
+                    </a>
                 </div>
             </div>
         </div>
-        {% endfor%}
-    </div> 
- </div>
- {% endblock %}
+
+        <!-- =================================================================
+             4. SYSTEM CAPABILITIES IN ACTION
+             ================================================================= -->
+
+        <!-- Layer 1: Section Header -->
+        <div class="cc-wf-header">
+            <h2 class="cc-wf-heading">System Capabilities in Action</h2>
+        </div>
+
+        <!-- Layer 2: 16:9 Application Showcase Frame + Player Controls -->
+        <div class="cc-frame">
+
+            <!-- Calm Initial Poster Overlay with Central Play Button -->
+            <div id="player-poster-overlay" class="cc-poster-overlay" role="button" tabindex="0" aria-label="Play workflow preview">
+                <div class="cc-poster-play-btn">
+                    <i class="fas fa-play" aria-hidden="true"></i>
+                </div>
+                <span id="player-poster-badge" class="cc-poster-badge">Play workflow preview (0:37)</span>
+            </div>
+
+            <!-- VIEWPORT V: REAL SCREEN RECORDING (TAB 1) -->
+            <div id="video-app-viewport" class="cc-video-viewport is-hidden">
+                <video id="wf-video-player" class="cc-wf-video" muted playsinline preload="auto"
+                       src="{% url 'showcase_video' 'video_1.mp4' %}?v=1"></video>
+            </div>
+
+            <!-- VIEWPORT A: 1:1 ECC CLINICAL WORKSPACE (TABS 1 & 2) -->
+            <div id="ecc-app-viewport" class="cc-ecc-viewport">
+
+                <!-- Left Sidebar (210px) -->
+                <aside class="cc-ecc-sidebar">
+                    <div>
+                        <div class="cc-ecc-sb-icons">
+                            <i class="fas fa-table-columns" aria-hidden="true"></i>
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                        </div>
+
+                        <div class="cc-ecc-sb-nav">
+                            <div class="cc-ecc-sb-link"><i class="far fa-pen-to-square" aria-hidden="true"></i><span>New Conversation</span></div>
+                            <div class="cc-ecc-sb-link"><i class="far fa-compass" aria-hidden="true"></i><span>Discover</span></div>
+                            <div class="cc-ecc-sb-link"><i class="fas fa-wrench" aria-hidden="true"></i><span>Tools</span></div>
+                        </div>
+
+                        <div class="cc-ecc-sb-section">PATIENTS</div>
+                        <div class="cc-ecc-pat-list">
+                            <button id="sidebar-pat-bruce" type="button" data-wf-tab="1" class="cc-ecc-pat-btn is-active">
+                                Bruce Hollingsworth
+                            </button>
+                            <button id="sidebar-pat-gregory" type="button" data-wf-tab="2" class="cc-ecc-pat-btn">
+                                Gregory Delgado
+                            </button>
+                            <div class="cc-ecc-pat-static">Cynthia Petrov</div>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Admin User Strip -->
+                    <div class="cc-ecc-user-strip">
+                        <div class="cc-ecc-user-meta">
+                            <span class="cc-ecc-avatar">A</span>
+                            <div class="cc-ecc-user-text">
+                                <div class="cc-ecc-user-name">admin</div>
+                                <div class="cc-ecc-user-email">your.email@example.com</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right cc-ecc-user-chev" aria-hidden="true"></i>
+                    </div>
+                </aside>
+
+                <!-- Main Clinical Workspace Column -->
+                <div class="cc-ecc-main">
+
+                    <!-- Top ECC Bar -->
+                    <div class="cc-ecc-topbar">
+                        <div class="cc-ecc-topbar-row">
+                            <div class="cc-ecc-brand-wrap">
+                                <span class="cc-ecc-logo">ecc</span>
+                                <span class="cc-ecc-title">Enterprise Clinical Copilot</span>
+                            </div>
+                            <button type="button" class="cc-ecc-menu-icon" aria-label="Menu">
+                                <i class="fas fa-bars" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="cc-ecc-context-row">
+                            <span class="cc-ecc-context-avatar"><i class="fas fa-user" aria-hidden="true"></i></span>
+                            <strong id="ecc-patient-name">Bruce Hollingsworth</strong>
+                            <span id="ecc-patient-mrn" class="cc-ecc-mrn">#90000023</span>
+                            <span class="cc-ecc-saved">Saved until Nov 8</span>
+                        </div>
+                    </div>
+
+                    <!-- Scrollable Clinical Conversation Thread -->
+                    <div id="ecc-scroll-container" class="cc-ecc-scroll ecc-scroll">
+                        <div id="ecc-thread-content" class="cc-ecc-thread"></div>
+                    </div>
+
+                    <!-- Floating Reference Citation Popover -->
+                    <div id="ecc-citation-popover" class="cc-cite-popover is-hidden">
+                        <div class="cc-cite-popover-head">
+                            <span>Reference</span>
+                            <div class="cc-cite-popover-actions">
+                                <span class="cc-cite-see-all">See all references &#8599;</span>
+                                <button id="ecc-citation-close" type="button" class="cc-cite-close-btn" aria-label="Close reference">
+                                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="ecc-citation-popover-title" class="cc-cite-popover-title"></div>
+                        <div id="ecc-citation-popover-type" class="cc-cite-popover-type"></div>
+                        <p id="ecc-citation-popover-body" class="cc-cite-popover-body"></p>
+                    </div>
+
+                    <!-- Bottom Floating Pill Input Bar -->
+                    <div class="cc-ecc-composer">
+                        <div class="cc-ecc-pill-box">
+                            <div class="cc-ecc-pill-left">
+                                <span class="cc-ecc-patient-pill">
+                                    <span id="input-patient-pill-text">Bruce Hollingsworth</span>
+                                    <span class="cc-ecc-pill-x">&times;</span>
+                                </span>
+                                <span class="cc-ecc-placeholder">
+                                    Search for patient using @ command or /slash commands for agent requests
+                                </span>
+                            </div>
+                            <span class="cc-ecc-send-circle">
+                                <i class="fas fa-arrow-up" aria-hidden="true"></i>
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- VIEWPORT B: 1:1 LANGFUSE v4.38.0 TRACE CONSOLE (TAB 3) -->
+            <div id="langfuse-app-viewport" class="cc-lf-viewport is-hidden">
+
+                <!-- Left Langfuse Sidebar -->
+                <aside class="cc-lf-sidebar">
+                    <div class="cc-lf-sb-top">
+                        <div class="cc-lf-sb-brand">
+                            <div class="cc-lf-logo-row">
+                                <span>&#9783;</span>
+                                <span>langfuse</span>
+                                <span class="cc-lf-ver">v4.38.0</span>
+                            </div>
+                            <span class="cc-lf-up">&uarr;</span>
+                        </div>
+
+                        <div class="cc-lf-search">
+                            <span><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Go to...</span>
+                            <span class="cc-lf-kbd">&#8984;K</span>
+                        </div>
+
+                        <div class="cc-lf-nav-group">
+                            <div class="cc-lf-nav-item"><i class="fas fa-house" aria-hidden="true"></i><span>Home</span></div>
+                            <div class="cc-lf-nav-item"><i class="fas fa-table-cells-large" aria-hidden="true"></i><span>Dashboards</span></div>
+                        </div>
+
+                        <div>
+                            <div class="cc-lf-nav-label">Observability</div>
+                            <div class="cc-lf-nav-group">
+                                <div class="cc-lf-nav-item is-active"><i class="fas fa-bars-staggered" aria-hidden="true"></i><span>Tracing</span></div>
+                                <div class="cc-lf-nav-item"><i class="far fa-clock" aria-hidden="true"></i><span>Sessions</span></div>
+                                <div class="cc-lf-nav-item"><i class="fas fa-user-group" aria-hidden="true"></i><span>Users</span></div>
+                                <div class="cc-lf-nav-item"><i class="far fa-bell" aria-hidden="true"></i><span>Alerts</span></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="cc-lf-nav-label">Prompt Management</div>
+                            <div class="cc-lf-nav-group">
+                                <div class="cc-lf-nav-item"><i class="far fa-file-code" aria-hidden="true"></i><span>Prompts</span></div>
+                                <div class="cc-lf-nav-item"><i class="fas fa-terminal" aria-hidden="true"></i><span>Playground</span></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="cc-lf-nav-label">Evaluation</div>
+                            <div class="cc-lf-nav-group">
+                                <div class="cc-lf-nav-item"><i class="fas fa-percent" aria-hidden="true"></i><span>Scores</span></div>
+                                <div class="cc-lf-nav-item"><i class="far fa-lightbulb" aria-hidden="true"></i><span>Evaluators</span></div>
+                                <div class="cc-lf-nav-item"><i class="far fa-pen-to-square" aria-hidden="true"></i><span>Human Annotation</span></div>
+                                <div class="cc-lf-nav-item"><i class="fas fa-database" aria-hidden="true"></i><span>Datasets</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cc-lf-sb-bottom">
+                        <div class="cc-lf-action-req">
+                            <span class="cc-lf-action-dot-wrap"><span class="cc-lf-dot"></span>Action required</span>
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </div>
+                        <div class="cc-lf-nav-item"><i class="fas fa-gear" aria-hidden="true"></i><span>Settings</span></div>
+                    </div>
+                </aside>
+
+                <!-- Right Langfuse Main Trace Body -->
+                <div class="cc-lf-main">
+
+                    <!-- Top Trace ID & Metadata Bar -->
+                    <div class="cc-lf-header">
+                        <div class="cc-lf-header-top">
+                            <div class="cc-lf-trace-name">
+                                <span class="cc-lf-trace-badge">&#9776; Trace</span>
+                                <span class="cc-lf-trace-id">command.summarize: 27f226de7edf972649d263138a88ff18</span>
+                            </div>
+                            <div class="cc-lf-keys">
+                                <span>&uarr; K</span>
+                                <span>&darr; J</span>
+                            </div>
+                        </div>
+                        <div class="cc-lf-pills">
+                            <span class="cc-lf-pill">Latency: 5.30s</span>
+                            <span class="cc-lf-pill">$0.001818 &#9432;</span>
+                            <span class="cc-lf-pill">2,069 prompt &rarr; 867 completion (&sum; 2,936) &#9432;</span>
+                            <span class="cc-lf-pill"><i class="fas fa-tag" aria-hidden="true"></i> command:summarize</span>
+                            <span class="cc-lf-pill"><i class="fas fa-tag" aria-hidden="true"></i> hadm:90000078</span>
+                            <span class="cc-lf-pill"><i class="fas fa-tag" aria-hidden="true"></i> rev:agent-00229-wg4</span>
+                            <span class="cc-lf-pill-score">user-feedback: 1.00 &#10003;</span>
+                        </div>
+                    </div>
+
+                    <!-- Split Left DAG Graph & Right Formatted Output/Scores -->
+                    <div class="cc-lf-split">
+
+                        <!-- Left 7 Columns: Expanded 7-Node LangGraph Execution DAG -->
+                        <div class="cc-lf-dag-col">
+                            <div class="cc-lf-toolbar">
+                                <span class="cc-lf-toolbar-search"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Search</span>
+                                <div class="cc-lf-view-switch">
+                                    <span>Tree</span>
+                                    <span class="cc-lf-view-mid">Timeline</span>
+                                    <span class="is-active">Graph</span>
+                                </div>
+                            </div>
+                            <div class="cc-lf-expand-bar">
+                                <div class="cc-lf-expand-switch">
+                                    <span>Aggregated</span>
+                                    <span class="is-active">Expanded</span>
+                                </div>
+                            </div>
+                            <div class="cc-lf-dag-wrap">
+                                <svg viewBox="0 0 560 320" class="cc-lf-dag-svg" aria-label="Langfuse LangGraph Execution DAG">
+                                    <defs>
+                                        <marker id="dag-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"></path>
+                                        </marker>
+                                    </defs>
+                                    <path d="M 225 36 L 445 36 L 445 68 L 40 68 L 40 162 L 100 162" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <path d="M 195 162 L 222 162 L 222 126 L 245 126" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <path d="M 345 126 L 535 126 L 535 205 L 30 205 L 30 245 L 88 245" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <path d="M 220 245 L 248 245" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <path d="M 380 245 L 408 245" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <path d="M 475 260 L 475 276 L 340 276 L 340 295 L 365 295" fill="none" stroke="#cbd5e1" stroke-width="1.4" marker-end="url(#dag-arrow)"/>
+                                    <rect x="145" y="20" width="80" height="30" rx="5" fill="#059669"/>
+                                    <text x="185" y="39" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">__start__</text>
+                                    <rect x="100" y="147" width="95" height="30" rx="5" fill="#ffffff" stroke="#818cf8" stroke-width="1.3"/>
+                                    <text x="147" y="166" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="600">&harr; command.summa...</text>
+                                    <rect x="245" y="111" width="100" height="30" rx="5" fill="#ffffff" stroke="#818cf8" stroke-width="1.3"/>
+                                    <text x="295" y="130" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="600">&harr; command.summa...</text>
+                                    <rect x="88" y="230" width="132" height="30" rx="5" fill="#ffffff" stroke="#818cf8" stroke-width="1.3"/>
+                                    <text x="154" y="249" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="600">&harr; tool.rag_search_sections</text>
+                                    <rect x="248" y="230" width="132" height="30" rx="5" fill="#ffffff" stroke="#818cf8" stroke-width="1.3"/>
+                                    <text x="314" y="249" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="600">&harr; tool.predict_readmission</text>
+                                    <rect x="408" y="230" width="134" height="30" rx="5" fill="#fdf2f8" stroke="#ec4899" stroke-width="1.3"/>
+                                    <text x="475" y="249" text-anchor="middle" fill="#831843" font-size="9.5" font-weight="600">ChatGoogleGenerativeAI</text>
+                                    <rect x="365" y="280" width="76" height="28" rx="5" fill="#dc2626"/>
+                                    <text x="403" y="298" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700">__end__</text>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Right 5 Columns: Trace Detail Pane -->
+                        <div class="cc-lf-detail-col ecc-scroll">
+                            <div class="cc-lf-detail-head">
+                                <div class="cc-lf-detail-title">&#9776; command.summarize</div>
+                                <div class="cc-lf-detail-actions">
+                                    <span>+ Add to datasets</span>
+                                    <span>&#9998; Annotate</span>
+                                    <span>Add comment</span>
+                                </div>
+                                <div class="cc-lf-detail-meta">
+                                    <span>2026-11-01 15:22:27.489</span>
+                                    <span class="cc-lf-env-pill">Env: default</span>
+                                </div>
+                            </div>
+
+                            <div class="cc-lf-subtab-bar">
+                                <div class="cc-lf-subtabs">
+                                    <button id="lf-subtab-preview" type="button" data-lf-subtab="preview" class="cc-lf-subtab is-active">
+                                        Preview
+                                    </button>
+                                    <span class="cc-lf-subtab-muted">Log View</span>
+                                    <button id="lf-subtab-scores" type="button" data-lf-subtab="scores" class="cc-lf-subtab">
+                                        Scores (1)
+                                    </button>
+                                </div>
+                                <span class="cc-lf-fmt-badge">Formatted</span>
+                            </div>
+
+                            <!-- Preview Pane -->
+                            <div id="lf-pane-preview" class="cc-lf-preview-pane">
+                                <div class="cc-lf-io-section">
+                                    <div class="cc-lf-io-label">Input</div>
+                                    <p class="cc-lf-input-text">
+                                        Summarize the recent discharge notes for this patient. For admission 90000078.
+                                    </p>
+                                </div>
+                                <div class="cc-lf-output-wrap">
+                                    <div class="cc-lf-io-label cc-lf-output-label">Output</div>
+                                    <div class="cc-lf-output-green">
+                                        <p>
+                                            <strong>Hospital course.</strong> The patient, a 35-year-old gravida 2, para
+                                            1-0-0-1, presented for a scheduled elective cesarean section and
+                                            sterilization following an uncomplicated pregnancy ^[1]. During this
+                                            admission, she underwent a repeat low transverse cesarean section and tubal
+                                            ligation under spinal anesthesia, resulting in the delivery of a healthy
+                                            female infant ^[2]. Her postoperative recovery was uneventful, with
+                                            successful ambulation, voiding, and return of bowel function, and she was
+                                            discharged in satisfactory condition on the second postoperative day ^[2].
+                                        </p>
+                                        <p>
+                                            <strong>Discharge diagnosis.</strong> The patient was diagnosed with an
+                                            intrauterine pregnancy at term with a previous cesarean section ^[3].
+                                        </p>
+                                        <p>
+                                            <strong>Readmission risk &amp; trajectory.</strong> The patient's estimated
+                                            readmission risk is 16.1%, which is above the 11.0% threshold. The primary
+                                            drivers increasing this risk include prior inpatient days and elevated red
+                                            cell distribution width (RDW). Conversely, factors such as the highest and
+                                            lowest sodium levels and the medication order count are associated with a
+                                            decreased risk of readmission.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Scores Pane -->
+                            <div id="lf-pane-scores" class="cc-lf-scores-pane is-hidden">
+                                <div class="cc-lf-io-label">Clinician Feedback Telemetry</div>
+                                <table class="cc-lf-scores-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>Name</th>
+                                            <th>Value</th>
+                                            <th>Comment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="cc-mono">2026-11-01 15:22:39</td>
+                                            <td><strong>user-feedback</strong></td>
+                                            <td class="cc-score-pos">1.00</td>
+                                            <td>helpful</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player UX Rule 2: Minimal Scrub Bar -->
+            <div id="player-scrub-bar" class="cc-scrub-bar">
+                <button id="player-play-toggle" type="button" class="cc-scrub-play-btn" aria-label="Play or pause workflow preview">
+                    <i id="player-play-icon" class="fas fa-play" aria-hidden="true"></i>
+                </button>
+                <span id="player-time-display" class="cc-scrub-time">0:00 / 0:37</span>
+                <input id="player-scrub-input" type="range" min="0" max="100" step="0.1" value="0"
+                       class="cc-scrub-slider" aria-label="Scrub workflow timeline">
+                <span class="cc-scrub-meta">Muted &middot; 1080p</span>
+            </div>
+
+        </div>
+
+        <!-- Layer 3: Bottom High-Contrast 4-Card Chapter Beat Strip -->
+        <div id="wf-caption-strip" class="cc-beat-strip" aria-live="polite">
+            <div id="wf-beat-grid" class="cc-beat-grid" role="group" aria-label="Video chapter beats"></div>
+            <div id="wf-caption-fallback" class="cc-wf-caption-box is-hidden">
+                <p id="wf-dynamic-caption"></p>
+            </div>
+        </div>
+
+        <!-- Layer 4: Quiet Secondary Demo Switcher -->
+        <div class="cc-demo-switcher" aria-label="Switch demo video">
+            <button id="wf-prev-btn" type="button" class="cc-demo-nav-btn" aria-label="Previous demo">
+                <span aria-hidden="true">&larr;</span>
+                <span>Prev</span>
+            </button>
+            <div class="cc-demo-tabs" role="tablist" aria-label="System Capabilities in Action">
+                <button id="wf-tab-1" type="button" role="tab" aria-selected="true" data-wf-tab="1"
+                        data-video-src="{% url 'showcase_video' 'video_1.mp4' %}?v=1" class="cc-demo-tab is-active">
+                    <span class="cc-demo-num">01</span> Instant Risk &amp; /ehr
+                </button>
+                <button id="wf-tab-2" type="button" role="tab" aria-selected="false" data-wf-tab="2"
+                        data-video-src="{% url 'showcase_video' 'video_2.mp4' %}?v=1" class="cc-demo-tab">
+                    <span class="cc-demo-num">02</span> /meds, /labs &amp; Follow-Ups
+                </button>
+                <button id="wf-tab-3" type="button" role="tab" aria-selected="false" data-wf-tab="3"
+                        data-video-src="{% url 'showcase_video' 'video_3.mp4' %}?v=1" class="cc-demo-tab">
+                    <span class="cc-demo-num">03</span> /pubmed &amp; Evidence Ledger
+                </button>
+                <button id="wf-tab-4" type="button" role="tab" aria-selected="false" data-wf-tab="4"
+                        data-video-src="{% url 'showcase_video' 'video_4.mp4' %}?v=1" class="cc-demo-tab">
+                    <span class="cc-demo-num">04</span> Closed-Loop Observability
+                </button>
+            </div>
+            <button id="wf-next-btn" type="button" class="cc-demo-nav-btn" aria-label="Next demo">
+                <span>Next</span>
+                <span aria-hidden="true">&rarr;</span>
+            </button>
+        </div>
+
+        <!-- Layer 5: Slim Post-Video Live System Conversion Strip -->
+        <div class="cc-demo-cta-strip">
+            <p class="cc-demo-cta-copy">
+                Try Enterprise Clinical Copilot live agent system, with 20 request credits
+            </p>
+            <div class="cc-demo-cta-actions">
+                <a href="{% url 'demo:landing' %}" class="cc-nav-demo-btn">Try Live Demo</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

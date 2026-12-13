@@ -1,0 +1,164 @@
+{% extends "admin/change_list.html" %}
+
+{% block content_title %}
+  {{ block.super }}
+  {% if telemetry_summary %}
+  <div style="margin: 14px 0 20px; padding: 16px 18px; border: 1px solid var(--hairline-color, #ddd); border-radius: 8px; background: var(--darkened-bg, #f8f9fa);">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
+      <strong style="font-size: 14px; color: var(--body-fg, #222);">
+        Funnel Summary ({{ telemetry_summary.window_label }})
+      </strong>
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          {% for opt in telemetry_summary.window_options %}
+            <a href="?window={{ opt.key }}"
+               style="padding: 4px 10px; border-radius: 5px; font-size: 12px; font-weight: 600; text-decoration: none; border: 1px solid var(--hairline-color, #ccc); {% if opt.active %}background: var(--button-bg, #417690); color: var(--button-fg, #fff); border-color: var(--button-bg, #417690);{% else %}background: var(--body-bg, #fff); color: var(--link-fg, #447e9b);{% endif %}">
+              {{ opt.label }}
+            </a>
+          {% endfor %}
+        </div>
+
+        <form method="get" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px;">
+          <label for="funnel-start-input" style="font-weight: 600; margin: 0;">Start</label>
+          <input id="funnel-start-input" type="datetime-local" name="start" value="{{ telemetry_summary.start_input }}"
+                 style="padding: 3px 6px; border: 1px solid var(--border-color, #ccc); border-radius: 4px; font-size: 12px; background: var(--body-bg, #fff); color: var(--body-fg, #222);">
+          <label for="funnel-end-input" style="font-weight: 600; margin: 0;">End</label>
+          <input id="funnel-end-input" type="datetime-local" name="end" value="{{ telemetry_summary.end_input }}"
+                 style="padding: 3px 6px; border: 1px solid var(--border-color, #ccc); border-radius: 4px; font-size: 12px; background: var(--body-bg, #fff); color: var(--body-fg, #222);">
+          <span style="opacity: 0.7; font-size: 11px;">New York (ET)</span>
+          <button type="submit" class="button" style="padding: 4px 10px; font-size: 12px; margin: 0;">Apply</button>
+          {% if telemetry_summary.is_custom %}
+            <a href="?window=30d" style="font-size: 12px; color: var(--link-fg, #447e9b); text-decoration: none;">Reset</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+
+    {% if telemetry_summary.range_error %}
+      <div style="margin-bottom: 12px; padding: 8px 12px; border-radius: 5px; border: 1px solid #d97706; background: #fffbeb; color: #92400e; font-size: 12px; font-weight: 600;">
+        {{ telemetry_summary.range_error }} Showing the default 30-day window instead.
+      </div>
+    {% endif %}
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px;">
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Unique Visitors</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.unique_visitors }}</div>
+      </div>
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Page Views</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.page_views }}</div>
+      </div>
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Video Plays</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.video_plays }}</div>
+      </div>
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Resume Actions</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.resume_actions }}</div>
+      </div>
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Outbound Clicks</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.outbound_clicks }}</div>
+      </div>
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Demo Visitors</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.demo_visitors }}</div>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Funnel Stages</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr>
+              <th style="text-align: left; padding: 4px 0;">Stage</th>
+              <th style="text-align: right; padding: 4px 6px;">Visitors</th>
+              <th style="text-align: right; padding: 4px 0;">Events</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for stage in telemetry_summary.funnel_stages %}
+            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+              <td style="padding: 4px 0;">{{ stage.label }}</td>
+              <td style="text-align: right; padding: 4px 6px;">{{ stage.unique_visitors }}</td>
+              <td style="text-align: right; padding: 4px 0;">{{ stage.total_events }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Top Pages</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr>
+              <th style="text-align: left; padding: 4px 0;">Path</th>
+              <th style="text-align: right; padding: 4px 6px;">Visitors</th>
+              <th style="text-align: right; padding: 4px 0;">Views</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in telemetry_summary.top_pages %}
+            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+              <td style="padding: 4px 0;"><code>{{ row.path }}</code></td>
+              <td style="text-align: right; padding: 4px 6px;">{{ row.visitors }}</td>
+              <td style="text-align: right; padding: 4px 0;">{{ row.views }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" style="padding: 6px 0; opacity: 0.7;">No page views in window.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Referrers &amp; UTMs</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+          <thead>
+            <tr>
+              <th scope="col" style="text-align: left; padding: 0 0 4px;">Source</th>
+              <th scope="col" style="text-align: right; padding: 0 0 4px;">Traffic</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding: 4px 0;">Direct / Unknown Referrer</td>
+              <td style="text-align: right; padding: 4px 0;">{{ telemetry_summary.direct_views }} views</td>
+            </tr>
+            {% for ref in telemetry_summary.top_referrers %}
+            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+              <td style="padding: 4px 0;">{{ ref.referrer_host }}</td>
+              <td style="text-align: right; padding: 4px 0;">{{ ref.visitors }} visitors ({{ ref.views }})</td>
+            </tr>
+            {% endfor %}
+            {% for utm in telemetry_summary.top_utms %}
+            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+              <td style="padding: 4px 0;">utm_source={{ utm.utm_source }}</td>
+              <td style="text-align: right; padding: 4px 0;">{{ utm.visitors }} visitors ({{ utm.views }})</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Engagement Breakdown</div>
+        <div style="font-size: 12px; line-height: 1.6;">
+          <div><strong>Videos:</strong>
+            {% for name, count in telemetry_summary.video_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+          </div>
+          <div><strong>Resume Tabs:</strong>
+            {% for name, count in telemetry_summary.domain_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+          </div>
+          <div><strong>Outbound Targets:</strong>
+            {% for name, count in telemetry_summary.outbound_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+{% endblock %}

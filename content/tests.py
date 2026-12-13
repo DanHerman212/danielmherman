@@ -1,8 +1,18 @@
-from django.core.cache import cache
-from django.test import TestCase
+import json
+from datetime import UTC, datetime, timedelta
+from io import StringIO
+from unittest.mock import patch
 
-from .models import Article, Category, ContactMessage, Project
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from .models import Article, Category, ContactMessage, FunnelEvent, Project
 from .sectioning import decorate_sections, split_sections
+from .telemetry import hash_client_ip
 from .templatetags.content_extras import first_sentence, sanitize
 
 LONGFORM_CONTENT = """
@@ -171,6 +181,7 @@ class CSPHeaderTests(TestCase):
         resp = self.client.get('/')
         policy = resp.headers.get('Content-Security-Policy', '')
         self.assertIn("default-src 'self'", policy)
+        self.assertIn("media-src 'self' https://storage.googleapis.com", policy)
         self.assertIn("object-src 'none'", policy)
 
     def test_nonce_is_emitted_on_pages_with_inline_scripts(self):
@@ -297,6 +308,420 @@ class ContentSurfaceTests(TestCase):
         self.assertEqual(resp.status_code, 302)
         # staff_member_required redirects to the ADMIN login, not the public one.
         self.assertIn(f'/{settings.ADMIN_PATH}/login/', resp['Location'])
+
+
+HUMAN_UA = (
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
+    'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+)
+
+
+class FunnelTelemetryTests(TestCase):
+    """Phase 5: ad-blocker-proof server-side funnel telemetry and admin summary."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        FunnelEvent.objects.all().delete()
+
+    @override_settings(ALLOWED_HOSTS=['danielmherman.com', 'testserver', 'localhost', '127.0.0.1'])
+    def test_page_view_logs_utm_external_referrer_and_ignores_self_referrer(self):
+        resp = self.client.get(
+            '/?utm_source=linkedin&utm_medium=social&utm_campaign=ecc_launch',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_REFERER='https://www.linkedin.com/in/danherman/',
+            HTTP_X_FORWARDED_FOR='203.0.113.10, 10.0.0.1',
+            HTTP_HOST='danielmherman.com',
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 1)
+
+        ev = FunnelEvent.objects.first()
+        self.assertEqual(ev.event_type, FunnelEvent.EVENT_PAGE_VIEW)
+        self.assertEqual(ev.path, '/')
+        self.assertEqual(ev.referrer_host, 'linkedin.com')
+        self.assertEqual(ev.referrer_url, 'https://www.linkedin.com/in/danherman/')
+        self.assertEqual(ev.utm_source, 'linkedin')
+        self.assertEqual(ev.utm_medium, 'social')
+        self.assertEqual(ev.utm_campaign, 'ecc_launch')
+        self.assertNotIn('203.0.113.10', ev.ip_hash)
+        self.assertEqual(len(ev.ip_hash), 16)
+        self.assertFalse(ev.is_authenticated)
+
+        # Same-host navigation must not record the site itself as referrer_host.
+        resp2 = self.client.get(
+            '/resume/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_REFERER='https://www.danielmherman.com/',
+            HTTP_X_FORWARDED_FOR='203.0.113.10',
+            HTTP_HOST='danielmherman.com',
+        )
+        self.assertEqual(resp2.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 2)
+        ev2 = FunnelEvent.objects.first()
+        self.assertEqual(ev2.path, '/resume/')
+        self.assertEqual(ev2.referrer_host, '')
+        self.assertEqual(ev2.ip_hash, ev.ip_hash)
+
+    def test_ip_hash_monthly_and_daily_rotation(self):
+        jan_early = datetime(2026, 1, 5, 10, 0, tzinfo=UTC)
+        jan_late = datetime(2026, 1, 25, 10, 0, tzinfo=UTC)
+        feb_early = datetime(2026, 2, 1, 10, 0, tzinfo=UTC)
+
+        with override_settings(TELEMETRY_IP_HASH_WINDOW='monthly'):
+            self.assertEqual(
+                hash_client_ip('198.51.100.7', now=jan_early),
+                hash_client_ip('198.51.100.7', now=jan_late),
+            )
+            self.assertNotEqual(
+                hash_client_ip('198.51.100.7', now=jan_early),
+                hash_client_ip('198.51.100.7', now=feb_early),
+            )
+
+        with override_settings(TELEMETRY_IP_HASH_WINDOW='daily'):
+            self.assertNotEqual(
+                hash_client_ip('198.51.100.7', now=jan_early),
+                hash_client_ip('198.51.100.7', now=jan_late),
+            )
+
+    def test_bots_health_checks_and_blank_ua_are_ignored(self):
+        for ua in ('', 'GoogleHC/1.0', 'Googlebot/2.1 (+http://www.google.com/bot.html)', 'curl/8.4.0'):
+            resp = self.client.get('/', HTTP_USER_AGENT=ua)
+            self.assertEqual(resp.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+    def test_staff_users_and_excluded_paths_are_ignored(self):
+        User = get_user_model()
+        staff = User.objects.create_user(username='staffer', password='pw', is_staff=True)
+        self.client.force_login(staff)
+
+        self.client.get('/', HTTP_USER_AGENT=HUMAN_UA)
+        self.client.get(f'/{settings.ADMIN_PATH}/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        self.client.logout()
+        proj = Project.objects.create(title='Test ECC', content='<h2>Overview</h2><p>hi</p>', is_active=True)
+        self.client.get(f'/projects/{proj.slug}/preview/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+    @override_settings(ALLOWED_HOSTS=['danielmherman.com', 'testserver', 'localhost', '127.0.0.1'])
+    def test_telemetry_beacon_validation_security_and_throttle(self):
+        # Valid engagement events
+        valid_payloads = [
+            {'event_type': 'resume_lens_toggle', 'path': '/resume/', 'metadata': {'domain': 'ml_ai_swe'}},
+            {'event_type': 'resume_print', 'path': '/resume/', 'metadata': {'domain': 'complete'}},
+            {'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}},
+            {'event_type': 'outbound_click', 'path': '/resume/', 'metadata': {'target': 'linkedin'}},
+            {'event_type': 'outbound_click', 'path': '/', 'metadata': {'target': 'github'}},
+            {'event_type': 'outbound_click', 'path': '/resume/', 'metadata': {'target': 'email'}},
+        ]
+        for body in valid_payloads:
+            resp = self.client.post(
+                '/telemetry/event/',
+                data=json.dumps(body),
+                content_type='application/json',
+                HTTP_USER_AGENT=HUMAN_UA,
+                HTTP_X_FORWARDED_FOR='203.0.113.42',
+            )
+            self.assertEqual(resp.status_code, 204)
+
+        self.assertEqual(FunnelEvent.objects.count(), len(valid_payloads))
+
+        # Disallowed event types and tampered metadata return 400
+        for bad in (
+            {'event_type': 'page_view', 'path': '/'},
+            {'event_type': 'oauth_start', 'path': '/'},
+            {'event_type': 'resume_lens_toggle', 'path': '/resume/', 'metadata': {'domain': 'evil'}},
+            {'event_type': 'outbound_click', 'path': '/', 'metadata': {'target': 'arbitrary'}},
+            {'event_type': 'video_play', 'path': '//evil.com', 'metadata': {'video': 'video_1'}},
+        ):
+            resp = self.client.post(
+                '/telemetry/event/',
+                data=json.dumps(bad),
+                content_type='application/json',
+                HTTP_USER_AGENT=HUMAN_UA,
+            )
+            self.assertEqual(resp.status_code, 400)
+
+        # Oversized body (> 512 bytes) returns 400
+        resp_big = self.client.post(
+            '/telemetry/event/',
+            data='x' * 600,
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_big.status_code, 400)
+
+        # Cross-origin Origin header returns 403
+        resp_xorigin = self.client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_ORIGIN='https://evil.example',
+            HTTP_HOST='danielmherman.com',
+        )
+        self.assertEqual(resp_xorigin.status_code, 403)
+
+        # Per-IP rate limit (60/min) returns 429 on 61st event
+        cache.clear()
+        for idx in range(60):
+            r = self.client.post(
+                '/telemetry/event/',
+                data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_2'}}),
+                content_type='application/json',
+                HTTP_USER_AGENT=HUMAN_UA,
+                HTTP_X_FORWARDED_FOR='198.51.100.99',
+            )
+            self.assertEqual(r.status_code, 204, f'Unexpected status on request {idx}')
+        r_over = self.client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_2'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_FORWARDED_FOR='198.51.100.99',
+        )
+        self.assertEqual(r_over.status_code, 429)
+
+    def test_telemetry_db_failure_is_failsafe_on_public_pages(self):
+        with patch('content.telemetry.FunnelEvent.objects.create', side_effect=RuntimeError('db down')):
+            resp = self.client.get('/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(resp.status_code, 200)
+
+    def test_telemetry_beacon_enforces_csrf_token(self):
+        from django.test import Client
+
+        csrf_client = Client(enforce_csrf_checks=True)
+        resp_missing = csrf_client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_missing.status_code, 403)
+
+        page_resp = csrf_client.get('/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(page_resp.status_code, 200)
+        csrf_token = page_resp.cookies['csrftoken'].value
+        self.assertIn(b'<meta name="csrf-token"', page_resp.content)
+
+        resp_valid = csrf_client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+        self.assertEqual(resp_valid.status_code, 204)
+
+    def test_admin_funnel_dashboard_and_purge_command(self):
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/',
+            referrer_host='linkedin.com',
+            utm_source='linkedin',
+            ip_hash='abc123def4560001',
+        )
+        old_ev = FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/resume/',
+            ip_hash='abc123def4560002',
+        )
+        FunnelEvent.objects.filter(pk=old_ev.pk).update(
+            created_at=timezone.now() - timedelta(days=45)
+        )
+
+        User = get_user_model()
+        staff = User.objects.create_superuser(username='admin_user', email='a@b.com', password='pw')
+        self.client.force_login(staff)
+
+        for window in ('7d', '30d', 'all'):
+            resp = self.client.get(
+                f'/{settings.ADMIN_PATH}/content/funnelevent/?window={window}',
+                HTTP_USER_AGENT=HUMAN_UA,
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'Funnel Summary')
+            self.assertContains(resp, 'linkedin.com')
+
+        out_dry = StringIO()
+        call_command('purge_funnel_events', days=30, dry_run=True, stdout=out_dry)
+        self.assertIn('dry-run: 1 funnel event(s)', out_dry.getvalue())
+        self.assertEqual(FunnelEvent.objects.count(), 2)
+
+        out_real = StringIO()
+        call_command('purge_funnel_events', days=30, stdout=out_real)
+        self.assertIn('deleted 1 funnel event(s)', out_real.getvalue())
+        self.assertEqual(FunnelEvent.objects.count(), 1)
+
+    def test_admin_funnel_custom_start_end_range(self):
+        # 14:30 UTC in November = 09:30 AM EST in New York (UTC-5)
+        t1 = datetime(2026, 11, 10, 9, 0, tzinfo=UTC)
+        t2 = datetime(2026, 11, 15, 14, 30, tzinfo=UTC)
+        t3 = datetime(2026, 11, 25, 18, 0, tzinfo=UTC)
+
+        for created, path in ((t1, '/'), (t2, '/resume/'), (t3, '/demo/')):
+            ev = FunnelEvent.objects.create(
+                event_type=FunnelEvent.EVENT_PAGE_VIEW,
+                path=path,
+                ip_hash=f'hash-{path}',
+            )
+            FunnelEvent.objects.filter(pk=ev.pk).update(created_at=created)
+
+        User = get_user_model()
+        staff = User.objects.create_superuser(username='admin_rng', email='r@b.com', password='pw')
+        self.client.force_login(staff)
+
+        # Bounded New York datetime-local range (09:00..10:00 EST) captures t2 (14:30 UTC)
+        resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15T09:00', 'end': '2026-11-15T10:00'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp.status_code, 200)
+        summary = resp.context['telemetry_summary']
+        self.assertTrue(summary['is_custom'])
+        self.assertIn('EST', summary['window_label'])
+        self.assertEqual(summary['kpis']['page_views'], 1)
+        self.assertEqual(summary['top_pages'][0]['path'], '/resume/')
+        self.assertEqual(resp.context['cl'].result_count, 1)
+        self.assertContains(resp, '2026-11-15 09:30 AM EST')
+
+        # 14:00..15:00 EST (= 19:00..20:00 UTC) must NOT match 14:30 UTC
+        resp_utc_mistake = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15T14:00', 'end': '2026-11-15T15:00'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_utc_mistake.status_code, 200)
+        self.assertEqual(resp_utc_mistake.context['telemetry_summary']['kpis']['page_views'], 0)
+        self.assertEqual(resp_utc_mistake.context['cl'].result_count, 0)
+
+        # Plain YYYY-MM-DD end date is inclusive through 23:59:59 NY time
+        resp_day = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15', 'end': '2026-11-15'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_day.status_code, 200)
+        self.assertEqual(resp_day.context['telemetry_summary']['kpis']['page_views'], 1)
+        self.assertEqual(resp_day.context['cl'].result_count, 1)
+
+        # Open-ended start-only bound (09:00 EST on Nov 15) captures t2 and t3
+        resp_start_only = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15T09:00'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_start_only.status_code, 200)
+        self.assertEqual(resp_start_only.context['telemetry_summary']['kpis']['page_views'], 2)
+        self.assertEqual(resp_start_only.context['cl'].result_count, 2)
+
+        # Reversed start > end shows inline error without crashing or redirecting
+        resp_reversed = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-25T00:00', 'end': '2026-11-10T00:00'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_reversed.status_code, 200)
+        self.assertContains(resp_reversed, 'Start time must be before or equal to End time.')
+
+        # Unparseable timestamp shows inline error cleanly
+        resp_bad = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': 'not-a-date'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_bad.status_code, 200)
+        self.assertContains(resp_bad, 'Start timestamp could not be parsed.')
+
+
+class ShowcaseVideoTests(TestCase):
+    """Track 1A: showcase videos redirect to GCS in production and block unknown names."""
+
+    @override_settings(IS_PRODUCTION=True, GS_BUCKET_NAME='danielmherman-media')
+    def test_production_redirects_allowlisted_video_to_gcs(self):
+        resp = self.client.get('/videos/video_1.mp4')
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(
+            resp['Location'],
+            'https://storage.googleapis.com/danielmherman-media/videos/video_1.mp4',
+        )
+
+    @override_settings(IS_PRODUCTION=True, GS_BUCKET_NAME='danielmherman-media')
+    def test_unknown_video_returns_404_even_in_production(self):
+        resp = self.client.get('/videos/not_allowed.mp4')
+        self.assertEqual(resp.status_code, 404)
+
+
+class LegalPagesTests(TestCase):
+    """Track 1B: public /privacy/ and /terms/ pages and footer/login discovery links."""
+
+    def test_privacy_and_terms_render_publicly(self):
+        for route in ('/privacy/', '/terms/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'dan@danielmherman.com')
+            self.assertContains(resp, 'synthetic', html=False)
+
+    def test_homepage_and_login_link_to_privacy_and_terms(self):
+        for route in ('/', '/accounts/login/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, 'href="/privacy/"')
+            self.assertContains(resp, 'href="/terms/"')
+
+
+class CdnCacheControlTests(TestCase):
+    """Option B Cloud CDN safeguard: dynamic routes must never emit Cache-Control: public."""
+
+    def test_dynamic_routes_never_emit_public_cache_control(self):
+        for route in ('/', '/accounts/login/', '/privacy/', '/terms/'):
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200)
+            cc = resp.headers.get('Cache-Control', '').lower()
+            self.assertNotIn('public', cc, f'{route} unexpectedly emitted public Cache-Control')
+
+        demo_landing = self.client.get('/demo/')
+        self.assertEqual(demo_landing.status_code, 302)
+        self.assertNotIn('public', demo_landing.headers.get('Cache-Control', '').lower())
+
+        user = get_user_model().objects.create_user(username='cdn_check', password='pw')
+        self.client.force_login(user)
+        console_resp = self.client.get('/demo/a2ui/')
+        self.assertEqual(console_resp.status_code, 200)
+        self.assertNotIn('public', console_resp.headers.get('Cache-Control', '').lower())
+
+        ask_resp = self.client.post(
+            '/demo/a2ui/ask/',
+            data=json.dumps({}),
+            content_type='application/json',
+        )
+        self.assertNotIn('public', ask_resp.headers.get('Cache-Control', '').lower())
+
+
+class ResumeDataIntegrityTests(TestCase):
+    """Track 1C: experience figures preserved and uncombined ($30.5M removed)."""
+
+    def test_experience_dollar_figures_and_no_combined_total(self):
+        from pathlib import Path
+
+        raw_text = (Path(__file__).resolve().parent / 'resume_data.json').read_text(
+            encoding='utf-8'
+        )
+        self.assertNotIn('30.5', raw_text)
+        data = json.loads(raw_text)
+        all_bullets = [
+            bullet
+            for role in data['experience']
+            for bullet in role.get('bullets', [])
+        ]
+        joined = '\n'.join(all_bullets)
+        self.assertIn('$25M', joined)
+        self.assertIn('$4.5M', joined)
+        self.assertIn('$26M', joined)
+
+
 
 
 

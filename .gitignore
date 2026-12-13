@@ -8,7 +8,9 @@ env/
 venv/
 .env
 .venv/
-.github/
+.github/modernize/
+.github/copilot-instructions.md
+_archive/
 
 # Django
 db.sqlite3
@@ -55,3 +57,6 @@ static/spikes/
 # Plain-text context bundles (generated for review, never committed)
 *-code-bundle.txt
 *-audit-slice.txt
+
+# Local showcase videos — hosted on Cloud Storage (gs://danielmherman-media/videos/) in production
+content/static/videos/

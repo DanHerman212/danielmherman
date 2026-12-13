@@ -21,8 +21,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
 from .conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
+from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
 from .models import Conversation, DemoPatient, Turn
 
 AGENT_REPLY = {
@@ -229,13 +229,14 @@ class TurnStoreTests(_AskTestCase):
                          self._conversation().pk)
 
     @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
-    def test_a_question_with_no_admission_is_given_no_conversation(self, _mocked):
-        """It still answers, and it is still paid for — there is simply no
-        patient to pin, so there is no thread to continue."""
+    def test_a_question_with_no_admission_is_refused(self, mocked):
+        """Strict patient isolation: requests without a patient are refused cleanly."""
         response = self._post({'question': 'What is the readmission threshold?'})
 
-        self.assertNotIn('conversation_id', response.json())
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('patient', response.json()['error'].lower())
         self.assertEqual(Conversation.objects.count(), 0)
+        mocked.assert_not_called()
 
     @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
     def test_a_failed_turn_leaves_no_half_of_itself_behind(self, _mocked):

@@ -1,199 +1,219 @@
-{% extends "content/base.html" %}
+{% extends "demo/app_base.html" %}
 {% load static %}
-{% comment %}
-Demo User Guide — journey-structured walkthrough of the Enterprise Clinical
-Copilot demo.
 
-Extends the site base directly (console.html was removed with the legacy
-custom demo); only the header classes from the console are reused, declared in
-demo_guide.css, so the guide reads as part of the product.
-Sections are organised by user journey (assess → ask → verify), each
-with a screenshot + short caption. Screenshots are live captures of the
-production demo (real agent, real notes, real model).
-
-Route: demo/guide  (login required, like the rest of the demo)
-{% endcomment %}
-
-{% block title %}Demo User Guide · Enterprise Clinical Copilot{% endblock %}
+{% block title %}User Guide | Enterprise Clinical Copilot{% endblock %}
 
 {% block extra_css %}
-  <link rel="stylesheet" href="{% static 'css/demo_guide.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/demo_guide.css' %}?v=5">
 {% endblock %}
 
 {% block content %}
-{% comment %}ECC-styled top bar (reuses console header classes) so the guide
-reads as part of the product and links back to the demo. guide-root
-re-declares the theme tokens console.html gets from #demo-root, so the
-header and colors match the console exactly.{% endcomment %}
-<div class="guide-root">
-<header class="demo-header">
-  <div class="demo-header-left">
-    <a class="demo-brand" href="{% url 'demo:a2ui_console' %}"
-       aria-label="Enterprise Clinical Copilot — back to demo">
-      <svg class="ecc-logo" viewBox="0 0 48 48" role="img" aria-hidden="true">
-        <rect x="1" y="1" width="46" height="46" rx="11" fill="#1f2937"/>
-        <text x="24" y="31" text-anchor="middle"
-              font-family="Inter, system-ui, sans-serif"
-              font-size="17" font-weight="700" letter-spacing="1"
-              fill="#ffffff">ECC</text>
-      </svg>
-      <span class="demo-brand-name">Enterprise Clinical<br/>Copilot</span>
-    </a>
-  </div>
-  <div class="demo-header-right">
-    <a class="demo-guide-link" href="{% url 'demo:a2ui_console' %}">
-      <i class="fa-solid fa-arrow-left"></i>
-      <span>Back to demo</span>
-    </a>
-    <form method="post" action="{% url 'logout' %}" class="demo-logout">
-      {% csrf_token %}
-      <button type="submit" aria-label="Log out" title="Log out">
-        <i class="fa-solid fa-right-from-bracket"></i>
-        <span>Log out</span>
-      </button>
-    </form>
-  </div>
-</header>
+<div class="guide-page">
+  <header class="guide-topbar">
+    <div class="guide-topbar-inner">
+      <a class="guide-brand" href="{% url 'demo:a2ui_console' %}">
+        <svg class="guide-logo" viewBox="0 0 48 48" role="img" aria-hidden="true">
+          <rect x="1" y="1" width="46" height="46" rx="11" fill="#1f2937"/>
+          <text x="24" y="31" text-anchor="middle"
+                font-family="Inter, system-ui, sans-serif"
+                font-size="17" font-weight="700" letter-spacing="1"
+                fill="#ffffff">ECC</text>
+        </svg>
+        <span class="guide-brand-name">Enterprise Clinical Copilot</span>
+      </a>
 
-<div class="guide-shell">
-
-  <header class="guide-hero">
-    <p class="guide-eyebrow">Enterprise Clinical Copilot</p>
-    <h1 class="guide-title">Demo User Guide</h1>
-    <p class="guide-lede">
-      This demo runs the <strong>live system</strong> — a real agent, a real
-      retrieval index, and a real readmission-risk model — on
-      <strong>de-identified transcription samples</strong> whose feature rows
-      are parsed from the note and plausibly filled where the note is silent.
-      Nothing here is stubbed.
-    </p>
-    <p class="guide-notes">
-      Three ways to explore, in the order a reviewer naturally goes.
-    </p>
+      <div class="guide-topbar-actions">
+        <a class="guide-nav-link" href="{% url 'demo:a2ui_console' %}">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+          <span>Back to Live Demo</span>
+        </a>
+        <a class="guide-nav-link guide-nav-link-primary" href="{% url 'demo:patients' %}">
+          <i class="fa-solid fa-users" aria-hidden="true"></i>
+          <span>Patient Directory</span>
+        </a>
+        <form class="guide-logout-form" method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="guide-logout-btn">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Log out</span>
+          </button>
+        </form>
+      </div>
+    </div>
   </header>
 
-  <nav class="guide-toc" aria-label="Guide sections">
-    <ol>
-      <li><a href="#journey-risk">Assess a patient's readmission risk</a></li>
-      <li><a href="#journey-ask">Ask the agent about a patient</a></li>
-      <li><a href="#journey-verify">Verify the evidence</a></li>
-    </ol>
-  </nav>
-
-  {# ---------------- Journey 1: assess risk ---------------- #}
-  <section id="journey-risk" class="guide-journey">
-    <div class="guide-journey-head">
-      <span class="guide-step">1</span>
-      <div>
-        <h2>Assess a patient's readmission risk</h2>
-        <p class="guide-sub">
-          Open <strong>Readmission Risk</strong> in the left nav, pick a patient
-          from the rail, and read the assessment card.
-        </p>
+  <main class="guide-main">
+    <!-- 1. Compact Hero -->
+    <section class="guide-hero">
+      <div class="guide-hero-top">
+        <h1>How to Use Enterprise Clinical Copilot</h1>
+        <span class="guide-badge">Self-Service User Guide</span>
       </div>
-    </div>
-    <div class="guide-body">
-      <figure class="guide-shot">
-        <img class="shot-img" src="{% static 'images/guide/risk-card.png' %}"
-             alt="The risk assessment card for Alicia Cardoso: 11.6% probability, borderline band, and the top contributing factors.">
-        <figcaption>
-          The card shows the 30-day readmission <strong>probability</strong>, the
-          band it falls in (low / borderline / high), and the model's
-          <strong>top contributing factors</strong> — the story behind the number.
-        </figcaption>
-      </figure>
-      <ol class="guide-points">
-        <li>Note the <strong>band</strong>: each patient is low (&lt; 11%), borderline
-          (11–19%), or high (&gt; 19%).</li>
-        <li>Read the <strong>top factors</strong> — they explain <em>why</em> the
-          model says what it says, not just a number.</li>
-        <li>Every factor is traceable: it comes from the note's own text where
-          present, or from a feature filled consistently with the note's story.</li>
-      </ol>
-    </div>
-  </section>
+      <p class="guide-subtitle">
+        Live chart retrieval, calibrated 30-day readmission risk scoring with clinical explanations, and PubMed search over synthetic patient records.
+      </p>
+    </section>
 
-  {# ---------------- Journey 2: ask the agent ---------------- #}
-  <section id="journey-ask" class="guide-journey">
-    <div class="guide-journey-head">
-      <span class="guide-step">2</span>
-      <div>
-        <h2>Ask the agent about a patient</h2>
-        <p class="guide-sub">
-          Use the starter chips or type a question. The agent answers from the
-          patient's real note — with citations, not free prose.
-        </p>
+    <!-- 2. Inside the Clinician Canvas (3-Zone Spotlight Showcase) -->
+    <section aria-labelledby="canvas-section-title">
+      <div id="canvas-showcase" class="canvas-showcase" data-active-zone="drawer">
+        <div class="showcase-bar">
+          <h2 id="canvas-section-title" class="showcase-eyebrow">Inside the Clinician Canvas</h2>
+
+          <div class="pill-group" role="group" aria-label="Canvas zones">
+            <button type="button" class="zone-pill" data-zone="drawer" aria-pressed="true">
+              <span class="zone-dot" aria-hidden="true"></span>
+              <span>1. Patients Drawer</span>
+            </button>
+            <button type="button" class="zone-pill" data-zone="feed" aria-pressed="false">
+              <span class="zone-dot" aria-hidden="true"></span>
+              <span>2. Clinical Canvas</span>
+            </button>
+            <button type="button" class="zone-pill" data-zone="composer" aria-pressed="false">
+              <span class="zone-dot" aria-hidden="true"></span>
+              <span>3. Unified Composer (@ and /)</span>
+            </button>
+          </div>
+
+          <button type="button" id="canvas-clear-focus" class="showcase-util-btn" aria-pressed="false">
+            Show full canvas
+          </button>
+        </div>
+
+        <div class="showcase-card">
+          <div class="canvas-stage">
+            <img
+              class="canvas-img"
+              src="{% static 'images/guide/clinician_canvas.jpg' %}?v=3"
+              alt="Enterprise Clinical Copilot live interface showing the Patients drawer, Clinical Canvas with Risk Matrix and cohort comparison, and bottom Unified Composer"
+            >
+
+            <div id="canvas-spotlight" aria-hidden="true"></div>
+
+            <button type="button" data-zone="drawer" aria-pressed="true"
+                    aria-label="Focus Zone 1: Patients Drawer"
+                    class="canvas-hit"
+                    style="left: 0%; top: 0%; width: 17.19%; height: 100%;"></button>
+
+            <button type="button" data-zone="feed" aria-pressed="false"
+                    aria-label="Focus Zone 2: Clinical Canvas"
+                    class="canvas-hit"
+                    style="left: 17.19%; top: 12.2%; width: 82.81%; height: 76.8%;"></button>
+
+            <button type="button" data-zone="composer" aria-pressed="false"
+                    aria-label="Focus Zone 3: Unified Composer"
+                    class="canvas-hit"
+                    style="left: 34.38%; top: 89.2%; width: 48.5%; height: 10.2%;"></button>
+          </div>
+
+          <div id="zone-detail" class="caption-beat-dock">
+            <div class="caption-left">
+              <div class="caption-title-row">
+                <span id="zone-badge" class="zone-badge-pill"></span>
+                <h3 id="zone-title" class="caption-title">Workspace Zone</h3>
+              </div>
+              <p id="zone-summary" class="caption-summary"></p>
+              <div id="composer-hint-pills" class="composer-hint-pills" hidden>
+                <span class="composer-hint-chip">@Patient</span>
+                <span class="composer-hint-prompt">type /slash command or question</span>
+              </div>
+            </div>
+
+            <ul id="zone-points" class="caption-bullets zone-bullet-list"></ul>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="guide-body">
-      <figure class="guide-shot">
-        <img class="shot-img" src="{% static 'images/guide/agent-chat.png' %}"
-             alt="The agent's answer listing Alicia Cardoso's discharge medications with a citation marker.">
-        <figcaption>
-          Ask <em>"what is this patient at risk for?"</em>, <em>"list the discharge
-          medications"</em>, or <em>"summarize the hospital course"</em>. The answer
-          cites the section it drew from.
-        </figcaption>
-      </figure>
-      <ol class="guide-points">
-        <li><strong>Chips</strong> (risk / meds / summarize) send a fixed intent so
-          the live agent answers the question you meant to ask.</li>
-        <li><strong>Medications</strong> shows the real discharge list from the
-          note — including genuine polypharmacy where the note has it.</li>
-        <li><strong>Summarize</strong> condenses the hospital course, again from
-          the note's own sections.</li>
-      </ol>
-    </div>
-  </section>
+    </section>
 
-  {# ---------------- Journey 3: verify the evidence ---------------- #}
-  <section id="journey-verify" class="guide-journey">
-    <div class="guide-journey-head">
-      <span class="guide-step">3</span>
-      <div>
-        <h2>Verify the evidence</h2>
-        <p class="guide-sub">
-          This is the part that matters. Click a citation and read the exact
-          note text behind it.
-        </p>
+    <!-- 3. Evaluating High-Stakes Clinical Outputs (3-Slide Live Carousel) -->
+    <section aria-labelledby="carousel-section-title">
+      <div id="carousel-showcase" class="carousel-showcase" data-active-slide="risk">
+        <div class="showcase-bar">
+          <h2 id="carousel-section-title" class="showcase-eyebrow">Evaluating High-Stakes Clinical Outputs</h2>
+
+          <div class="pill-group" role="tablist" aria-label="High-stakes output views">
+            <button type="button" role="tab" class="slide-pill" data-slide="risk" aria-selected="true">
+              <span class="slide-dot" aria-hidden="true"></span>
+              <span>1. Risk Model &amp; PubMed Match</span>
+            </button>
+            <button type="button" role="tab" class="slide-pill" data-slide="dual_rag" aria-selected="false">
+              <span class="slide-dot" aria-hidden="true"></span>
+              <span>2. Dual RAG: Chart &amp; PubMed</span>
+            </button>
+            <button type="button" role="tab" class="slide-pill" data-slide="labs" aria-selected="false">
+              <span class="slide-dot" aria-hidden="true"></span>
+              <span>3. Agent-Composed UI (/labs)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="showcase-card">
+          <div class="canvas-stage">
+            <img
+              id="carousel-image"
+              class="carousel-img"
+              src="{% static 'images/guide/carousel_slide1_risk.jpg' %}?v=2"
+              alt="Readmission risk model probability, TreeSHAP feature drivers, and peer-reviewed PubMed phenotype cohort benchmark"
+            >
+          </div>
+
+          <div id="carousel-caption" class="carousel-caption-dock">
+            <div class="caption-left">
+              <div class="caption-title-row">
+                <span id="slide-badge" class="slide-badge-pill"></span>
+                <h3 id="slide-title" class="caption-title">Clinical Output View</h3>
+              </div>
+              <p id="slide-summary" class="caption-summary"></p>
+            </div>
+
+            <ul id="slide-points" class="caption-bullets slide-bullet-list"></ul>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="guide-body">
-      <figure class="guide-shot">
-        <img class="shot-img" src="{% static 'images/guide/source-panel.png' %}"
-             alt="The source panel showing the discharge medications section text the agent cited.">
-        <figcaption>
-          Every claim opens the <strong>source panel</strong>: the note section
-          (e.g. "Discharge Medications", "Brief Hospital Course") the agent drew
-          from. Nothing is paraphrased into a fact the note doesn't contain.
-        </figcaption>
-      </figure>
-      <ol class="guide-points">
-        <li>Citations point at <strong>real sections of a real transcription</strong>,
-          not fabricated passages.</li>
-        <li>Cross-check the agent's answer against the source text — they will
-          agree, because the answer is grounded in it.</li>
-        <li>Ask a follow-up that challenges a claim; the agent re-grounds on the
-          same note.</li>
-      </ol>
-    </div>
-  </section>
+    </section>
 
-  <footer class="guide-footer">
-    <h3>About the data</h3>
-    <p>
-      Notes are de-identified medical transcription samples (source: MTSamples),
-      selected to span low / borderline / high risk. Feature rows are parsed from
-      each note where the value appears in text, and filled consistently with the
-      note's story elsewhere. The risk score is produced by the real served model
-      — the same one the deployed endpoint answers with.
-    </p>
-    <p class="guide-muted">
-      For a deeper look at the analysis and the hybrid data decision, see the
-      project's curation notes.
-    </p>
-  </footer>
+    <!-- 4. How Request Credits Work & Synthetic Cohort Notice -->
+    <section class="guide-bottom-grid" aria-label="Request Credits and Cohort Privacy">
+      <div class="guide-info-card">
+        <div class="guide-info-head">
+          <h2 class="guide-info-title">How Request Credits Work</h2>
+          <span class="guide-credit-pill">{{ credit_limit }} Total Credits</span>
+        </div>
 
+        <ul class="guide-credits-list">
+          <li><strong>{{ credit_limit }} total credits:</strong> Each self-service account receives {{ credit_limit }} request credits.</li>
+          <li><strong>What counts as 1 request credit:</strong> Starting a patient conversation thread deducts 1 credit. Continuing with follow-up turns inside that same patient's live thread costs zero extra credits.</li>
+          <li><strong>{{ turn_ceiling }}-turn ceiling per thread:</strong> Each conversation allows up to {{ turn_ceiling }} turns. When a thread reaches {{ turn_ceiling }} turns, starting a fresh thread for that patient uses 1 new credit. A turn is defined as a question/answer pair. When you send a question and get a full response, that counts as a turn.</li>
+          <li><strong>Select a patient first:</strong> Every query requires pinning a patient via <code class="guide-inline-code">@</code> before sending.</li>
+          <li><strong>Automatic error refunds:</strong> If a request fails and returns an error, the credit is automatically returned to your balance.</li>
+        </ul>
+      </div>
+
+      <div class="guide-info-card">
+        <div class="guide-info-head">
+          <h2 class="guide-info-title">Synthetic Cohort &amp; Privacy Notice</h2>
+        </div>
+
+        <div class="guide-privacy-body">
+          <p>
+            Every patient available in the <code class="guide-inline-code">@</code> selector is a fully synthetic patient record generated from held-out evaluation splits, with deterministic placeholder names and zero real patient PHI.
+          </p>
+          <p>
+            All risk scores, TreeSHAP feature attributions, lab trends, chart citations, and PubMed searches run against the live deployed prediction container, vector indexes, and orchestrator pipeline. Nothing in the signed-in console is canned or simulated.
+          </p>
+        </div>
+
+        <a class="guide-directory-cta" href="{% url 'demo:patients' %}">
+          <span>Browse Synthetic Patient Directory ({{ patient_count }} patients)</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </section>
+  </main>
 </div>
-</div>
+{{ guide_data|json_script:"guide-interactive-data" }}
+{% endblock %}
+
+{% block extra_js %}
+  <script src="{% static 'js/demo_guide.js' %}?v=3"></script>
 {% endblock %}

@@ -1,25 +1,18 @@
 {% extends "demo/app_base.html" %}
 {% comment %}
-django.contrib.auth.urls expects this at registration/login.html.
-
-Restyled to the application shell so a visitor who chooses "Log in" on the front
-door stays inside the product rather than landing on a page framed by the
-marketing chrome. It is the same form the LoginView always rendered — only the
-presentation changed. The view supplies `form` and `next`; the field ids come
-from Django's AuthenticationForm.
-
-There is no signup template and no signup route: accounts are issued, not
-self-registered.
+Public sign-in surface for Enterprise Clinical Copilot.
+Offers Google & Microsoft self-service OAuth only (with 20 request credits).
+Issued/staff Django password login lives separately at /accounts/staff-login/.
 {% endcomment %}
 
-{% block title %}Sign in · Enterprise Clinical Copilot{% endblock %}
+{% block title %}Sign in | Enterprise Clinical Copilot{% endblock %}
 
 {% block content %}
 <div class="cp cp-auth">
 
   <header class="cp-head">
     <div class="cp-actions">
-      <a class="cp-btn cp-btn-quiet" href="{% url 'demo:landing' %}">Back</a>
+      <a class="cp-btn cp-btn-quiet" href="{% url 'home' %}">Back to Home</a>
     </div>
   </header>
 
@@ -35,26 +28,57 @@ self-registered.
       <span class="cp-brand-name">Enterprise Clinical Copilot</span>
     </div>
 
-    <form class="cp-auth-card" method="post">
-      {% csrf_token %}
-      {% if form.errors %}
-      <p class="cp-auth-error" role="alert">Incorrect username or password.</p>
+    <div class="cp-auth-card">
+      {% if oauth_error %}
+      <p class="cp-auth-error" role="alert">{{ oauth_error }}</p>
       {% endif %}
 
-      <label class="cp-field" for="{{ form.username.id_for_label }}">
-        <span>Username</span>
-        <input type="text" name="username" id="{{ form.username.id_for_label }}"
-               autocomplete="username" autofocus required>
-      </label>
-      <label class="cp-field" for="{{ form.password.id_for_label }}">
-        <span>Password</span>
-        <input type="password" name="password" id="{{ form.password.id_for_label }}"
-               autocomplete="current-password" required>
-      </label>
+      {% if messages %}
+        {% for message in messages %}
+          <p class="{% if 'error' in message.tags %}cp-auth-error{% else %}cp-auth-notice{% endif %}" role="status">
+            {{ message }}
+          </p>
+        {% endfor %}
+      {% endif %}
 
-      <input type="hidden" name="next" value="{{ next }}">
-      <button type="submit" class="cp-btn cp-btn-solid cp-btn-block">Sign in</button>
-    </form>
+      {% if show_google or show_microsoft %}
+      <div class="cp-oauth-group">
+        {% if show_google %}
+        <a class="cp-oauth-btn"
+           href="{% url 'oauth_start' 'google' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+          <svg class="cp-oauth-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </a>
+        {% endif %}
+
+        {% if show_microsoft %}
+        <a class="cp-oauth-btn"
+           href="{% url 'oauth_start' 'microsoft' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
+          <svg class="cp-oauth-icon" viewBox="0 0 21 21" aria-hidden="true">
+            <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+            <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+            <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+            <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+          </svg>
+          <span>Continue with Microsoft</span>
+        </a>
+        {% endif %}
+
+        <p class="cp-oauth-note">
+          Self service sign in includes {{ credit_limit|default:20 }} request credits to speak with a live agent system
+        </p>
+      </div>
+      {% endif %}
+      <p class="cp-oauth-note">
+        By continuing, you agree to the <a href="{% url 'terms' %}">Terms of Service</a> and
+        <a href="{% url 'privacy' %}">Privacy Policy</a>.
+      </p>
+    </div>
   </main>
 
 </div>
