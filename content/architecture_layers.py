@@ -52,10 +52,12 @@ def _parse_terms_table(section_text: str) -> list[tuple[str, str]]:
     return terms
 
 
-_UL_RE = re.compile(r"^[-*]\s+(.*)$")
-_OL_RE = re.compile(r"^\d+\.\s+(.*)$")
+_UL_RE = re.compile(r"^[-*][ \t]{1,8}(.{0,2000})$")
+_OL_RE = re.compile(r"^\d{1,4}\.[ \t]{1,8}(.{0,2000})$")
 _QUOTE_RE = re.compile(r"^>\s?(.*)$")
-_CALLOUT_TITLE_RE = re.compile(r"^\*\*([^*]+?)\*\*\s*(?:[:\u2014\u2013-]\s*)?(.*)$")
+_CALLOUT_TITLE_RE = re.compile(
+    r"^\*\*([^*]{1,200})\*\*[ \t]{0,8}(?:[:\u2014\u2013-][ \t]{0,8})?(.{0,2000})$"
+)
 
 
 def _parse_context_blocks(section_text: str) -> list[dict]:

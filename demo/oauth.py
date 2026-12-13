@@ -21,6 +21,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_GET
 
 from content.models import FunnelEvent
 from content.telemetry import (
@@ -128,6 +129,7 @@ class DemoLoginView(auth_views.LoginView):
         return ctx
 
 
+@require_GET
 def oauth_start(request, provider: str):
     """Initiate an Authorization Code + PKCE redirect to Google or Microsoft."""
     cfg = PROVIDERS.get(provider)
@@ -189,6 +191,7 @@ def oauth_start(request, provider: str):
     return redirect(f"{cfg['authorize_url']}?{urlencode(params)}")
 
 
+@require_GET
 def oauth_callback(request, provider: str):
     """Verify state, exchange authorization code + PKCE verifier, provision quota, and sign in."""
     cfg = PROVIDERS.get(provider)

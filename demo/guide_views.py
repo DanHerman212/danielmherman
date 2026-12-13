@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 from django.templatetags.static import static
+from django.views.decorators.http import require_GET
 
 from .models import DemoPatient
 
@@ -142,6 +143,7 @@ def _guide_interactive_data():
 
 
 @login_required
+@require_GET
 def guide(request):
     """The Demo User Guide built from the verified interactive prototype."""
     return render(request, 'demo/guide.html', {
@@ -154,6 +156,7 @@ def guide(request):
 
 
 @login_required
+@require_GET
 def patient_directory(request):
     """Searchable directory of all synthetic cohort patients with 1-click launch."""
     patients = list(DemoPatient.objects.all().order_by('display_name'))

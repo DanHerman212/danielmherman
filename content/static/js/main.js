@@ -6,28 +6,41 @@
 (function () {
     'use strict';
 
+    function readCsrfToken() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta && meta.content && meta.content !== 'NOTPROVIDED') {
+            return meta.content;
+        }
+        var cookies = document.cookie ? document.cookie.split(';') : [];
+        for (var i = 0; i < cookies.length; i++) {
+            var parts = cookies[i].trim().split('=');
+            if (parts[0] === 'csrftoken' && parts[1]) {
+                return decodeURIComponent(parts.slice(1).join('='));
+            }
+        }
+        return '';
+    }
+
     window.dmhTrack = function (eventType, metadata) {
         try {
+            if (!window.fetch) return;
             var payload = JSON.stringify({
                 event_type: eventType,
                 path: window.location.pathname || '/',
                 metadata: metadata || {}
             });
-            if (navigator.sendBeacon) {
-                var blob = new Blob([payload], { type: 'application/json' });
-                if (navigator.sendBeacon('/telemetry/event/', blob)) {
-                    return;
-                }
+            var headers = { 'Content-Type': 'application/json' };
+            var csrfToken = readCsrfToken();
+            if (csrfToken) {
+                headers['X-CSRFToken'] = csrfToken;
             }
-            if (window.fetch) {
-                window.fetch('/telemetry/event/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: payload,
-                    keepalive: true,
-                    credentials: 'same-origin'
-                }).catch(function () {});
-            }
+            window.fetch('/telemetry/event/', {
+                method: 'POST',
+                headers: headers,
+                body: payload,
+                keepalive: true,
+                credentials: 'same-origin'
+            }).catch(function () {});
         } catch (err) {
             // Telemetry failures must never disrupt navigation or UI actions.
         }

@@ -14,7 +14,6 @@ from django.core.cache import cache
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, TemplateView
 
@@ -430,7 +429,6 @@ TELEMETRY_BEACON_MAX_BYTES = 512
 TELEMETRY_BEACON_PER_MINUTE = 60
 
 
-@csrf_exempt
 @require_POST
 def telemetry_event(request):
     """First-party engagement beacon for CSP-safe funnel telemetry (Phase 5)."""

@@ -1,8 +1,18 @@
-from django.core.cache import cache
-from django.test import TestCase
+import json
+from datetime import UTC, datetime, timedelta
+from io import StringIO
+from unittest.mock import patch
 
-from .models import Article, Category, ContactMessage, Project
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from .models import Article, Category, ContactMessage, FunnelEvent, Project
 from .sectioning import decorate_sections, split_sections
+from .telemetry import hash_client_ip
 from .templatetags.content_extras import first_sentence, sanitize
 
 LONGFORM_CONTENT = """
@@ -300,20 +310,6 @@ class ContentSurfaceTests(TestCase):
         self.assertIn(f'/{settings.ADMIN_PATH}/login/', resp['Location'])
 
 
-import json
-from datetime import UTC, datetime, timedelta
-from io import StringIO
-from unittest.mock import patch
-
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.management import call_command
-from django.test import override_settings
-from django.utils import timezone
-
-from .models import FunnelEvent
-from .telemetry import hash_client_ip
-
 HUMAN_UA = (
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
     'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
@@ -491,6 +487,32 @@ class FunnelTelemetryTests(TestCase):
         with patch('content.telemetry.FunnelEvent.objects.create', side_effect=RuntimeError('db down')):
             resp = self.client.get('/', HTTP_USER_AGENT=HUMAN_UA)
         self.assertEqual(resp.status_code, 200)
+
+    def test_telemetry_beacon_enforces_csrf_token(self):
+        from django.test import Client
+
+        csrf_client = Client(enforce_csrf_checks=True)
+        resp_missing = csrf_client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_missing.status_code, 403)
+
+        page_resp = csrf_client.get('/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(page_resp.status_code, 200)
+        csrf_token = page_resp.cookies['csrftoken'].value
+        self.assertIn(b'<meta name="csrf-token"', page_resp.content)
+
+        resp_valid = csrf_client.post(
+            '/telemetry/event/',
+            data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+        self.assertEqual(resp_valid.status_code, 204)
 
     def test_admin_funnel_dashboard_and_purge_command(self):
         FunnelEvent.objects.create(
