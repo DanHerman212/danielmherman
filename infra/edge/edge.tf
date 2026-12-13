@@ -2,7 +2,9 @@
 # The edge — created when edge_enabled = true, destroyed when false.
 #
 #   internet ─▶ static IP ─▶ HTTPS proxy (cert map) ─▶ URL map
-#            ─▶ backend service (Cloud Armor) ─▶ serverless NEG ─▶ Cloud Run
+#            ├─ /videos/* ─▶ Cloud CDN backend bucket ─▶ GCS (danielmherman-media)
+#            └─ default   ─▶ backend service (Cloud Armor + CDN USE_ORIGIN_HEADERS)
+#                         ─▶ serverless NEG ─▶ Cloud Run
 #
 # Global external Application Load Balancer: no proxy-instance charge, unlike
 # the regional flavour. The Cloud Run service itself is owned by cloudbuild.yaml
@@ -53,7 +55,7 @@ resource "google_compute_security_policy" "edge" {
     action   = "throttle"
     match {
       expr {
-        expression = "request.path.startsWith('/accounts/login')"
+        expression = "request.path.startsWith('/accounts/login') || request.path.startsWith('/accounts/staff-login')"
       }
     }
     rate_limit_options {
@@ -65,7 +67,27 @@ resource "google_compute_security_policy" "edge" {
         interval_sec = 60
       }
     }
-    description = "Sign-in path: credential stuffing"
+    description = "Sign-in paths: credential stuffing"
+  }
+
+  rule {
+    priority = 1050
+    action   = "throttle"
+    match {
+      expr {
+        expression = "request.path.startsWith('/accounts/oauth')"
+      }
+    }
+    rate_limit_options {
+      conform_action = "allow"
+      exceed_action  = "deny(429)"
+      enforce_on_key = "IP"
+      rate_limit_threshold {
+        count        = var.rate_limit_oauth_per_minute
+        interval_sec = 60
+      }
+    }
+    description = "OAuth paths: sign-in flood protection"
   }
 
   rule {
@@ -101,6 +123,23 @@ resource "google_compute_security_policy" "edge" {
   }
 }
 
+# --- Media CDN bucket ------------------------------------------------------
+
+resource "google_compute_backend_bucket" "media" {
+  count       = local.edge_count
+  name        = "danielmherman-media"
+  bucket_name = var.media_bucket
+  enable_cdn  = true
+
+  cdn_policy {
+    cache_mode       = "CACHE_ALL_STATIC"
+    default_ttl      = 604800
+    max_ttl          = 2592000
+    client_ttl       = 604800
+    negative_caching = false
+  }
+}
+
 # --- Load balancer ---------------------------------------------------------
 
 resource "google_compute_backend_service" "web" {
@@ -109,20 +148,26 @@ resource "google_compute_backend_service" "web" {
   protocol              = "HTTPS"
   load_balancing_scheme = "EXTERNAL_MANAGED"
   security_policy       = google_compute_security_policy.edge[0].id
-  enable_cdn            = false
+  enable_cdn            = true
 
-  # The load balancer's default backend timeout is 30s, which is SHORTER than
-  # the answer path it fronts: a tool call may take 100s, the chain is bounded
-  # at 110s and Django waits 120s. Left at the default, the LB would cut a slow
-  # answer before the application's own deadline fired — the user would see a
-  # dropped request instead of the agent's structured timeout, and a streamed
-  # response would be truncated mid-stream with no error at all.
-  #
-  # Raised to 300s so the LB is the LAST layer to give up, not the first:
-  #   tool 100s < chain 110s < Django 120s < LB 300s = Cloud Run 300s (default).
-  # Both Cloud Run services run on the 300s default (neither cloudbuild.yaml
-  # passes --timeout), so nothing above the application cuts the response early.
-  timeout_sec = 300
+  # Option B: WhiteNoise /static/* assets carry Cache-Control: public, immutable
+  # while dynamic Django HTML/auth/SSE routes never emit public (verified by
+  # CdnCacheControlTests).
+  cdn_policy {
+    cache_mode       = "USE_ORIGIN_HEADERS"
+    negative_caching = false
+
+    cache_key_policy {
+      include_host         = true
+      include_protocol     = true
+      include_query_string = true
+    }
+  }
+
+  # GCP disallows backend_service.timeout_sec on Serverless NEG backends and
+  # delegates the request timeout to Cloud Run's 300s default, which stays
+  # above the full answer chain:
+  #   tool 100s < chain 110s < Django 120s < Cloud Run 300s (default).
 
   backend {
     group = google_compute_region_network_endpoint_group.web[0].id
@@ -138,6 +183,21 @@ resource "google_compute_url_map" "https" {
   count           = local.edge_count
   name            = "danielmherman-https"
   default_service = google_compute_backend_service.web[0].id
+
+  host_rule {
+    hosts        = [var.domain, "www.${var.domain}"]
+    path_matcher = "site"
+  }
+
+  path_matcher {
+    name            = "site"
+    default_service = google_compute_backend_service.web[0].id
+
+    path_rule {
+      paths   = ["/videos/*"]
+      service = google_compute_backend_bucket.media[0].id
+    }
+  }
 }
 
 resource "google_compute_target_https_proxy" "edge" {

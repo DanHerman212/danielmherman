@@ -25,6 +25,12 @@ variable "cloud_run_service" {
   default     = "danielmherman"
 }
 
+variable "media_bucket" {
+  description = "GCS bucket serving public showcase videos and media behind Cloud CDN."
+  type        = string
+  default     = "danielmherman-media"
+}
+
 variable "edge_enabled" {
   description = <<-EOT
     Whether the load balancer, serverless NEG and Cloud Armor policy exist.
@@ -54,6 +60,12 @@ variable "dns_points_at_edge" {
 
 variable "rate_limit_login_per_minute" {
   description = "Per-client-IP limit on the sign-in path before 429 (credential stuffing)."
+  type        = number
+  default     = 30
+}
+
+variable "rate_limit_oauth_per_minute" {
+  description = "Per-client-IP limit on OAuth start/callback paths before 429."
   type        = number
   default     = 30
 }
