@@ -68,8 +68,8 @@
 
             <!-- VIEWPORT V: REAL SCREEN RECORDING (TAB 1) -->
             <div id="video-app-viewport" class="cc-video-viewport is-hidden">
-                <video id="wf-video-player" class="cc-wf-video" muted playsinline preload="auto"
-                       src="{% url 'showcase_video' 'video_1.mp4' %}?v=1"></video>
+                <video id="wf-video-player" class="cc-wf-video" muted playsinline preload="none"
+                       poster="{% static 'images/video_1_poster.jpg' %}"></video>
             </div>
 
             <!-- VIEWPORT A: 1:1 ECC CLINICAL WORKSPACE (TABS 1 & 2) -->
@@ -439,19 +439,19 @@
             </button>
             <div class="cc-demo-tabs" role="tablist" aria-label="System Capabilities in Action">
                 <button id="wf-tab-1" type="button" role="tab" aria-selected="true" data-wf-tab="1"
-                        data-video-src="{% url 'showcase_video' 'video_1.mp4' %}?v=1" class="cc-demo-tab is-active">
+                        data-video-src="{% url 'showcase_video' 'video_1.mp4' %}?v=2" class="cc-demo-tab is-active">
                     <span class="cc-demo-num">01</span> Instant Risk &amp; /ehr
                 </button>
                 <button id="wf-tab-2" type="button" role="tab" aria-selected="false" data-wf-tab="2"
-                        data-video-src="{% url 'showcase_video' 'video_2.mp4' %}?v=1" class="cc-demo-tab">
+                        data-video-src="{% url 'showcase_video' 'video_2.mp4' %}?v=2" class="cc-demo-tab">
                     <span class="cc-demo-num">02</span> /meds, /labs &amp; Follow-Ups
                 </button>
                 <button id="wf-tab-3" type="button" role="tab" aria-selected="false" data-wf-tab="3"
-                        data-video-src="{% url 'showcase_video' 'video_3.mp4' %}?v=1" class="cc-demo-tab">
+                        data-video-src="{% url 'showcase_video' 'video_3.mp4' %}?v=2" class="cc-demo-tab">
                     <span class="cc-demo-num">03</span> /pubmed &amp; Evidence Ledger
                 </button>
                 <button id="wf-tab-4" type="button" role="tab" aria-selected="false" data-wf-tab="4"
-                        data-video-src="{% url 'showcase_video' 'video_4.mp4' %}?v=1" class="cc-demo-tab">
+                        data-video-src="{% url 'showcase_video' 'video_4.mp4' %}?v=2" class="cc-demo-tab">
                     <span class="cc-demo-num">04</span> Closed-Loop Observability
                 </button>
             </div>

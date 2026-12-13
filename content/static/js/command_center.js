@@ -379,6 +379,17 @@
         return btn ? (btn.getAttribute('data-video-src') || '') : '';
     }
 
+    function ensureVideoLoaded(wfId) {
+        var videoSrc = videoSrcForWorkflow(wfId);
+        var videoEl = getVideoEl();
+        if (!videoSrc || !videoEl) return null;
+        if (videoEl.getAttribute('src') !== videoSrc) {
+            videoEl.setAttribute('src', videoSrc);
+            videoEl.load();
+        }
+        return videoEl;
+    }
+
     function stopPlaybackLoop() {
         isPlayerPlaying = false;
         if (playerTimer) {
@@ -397,7 +408,7 @@
         if (overlay) overlay.classList.add('is-hidden');
 
         if (videoSrcForWorkflow(currentWorkflow)) {
-            var videoEl = getVideoEl();
+            var videoEl = ensureVideoLoaded(currentWorkflow);
             if (videoEl) {
                 if (resetToStart) {
                     if (videoEl.readyState >= 1) {
@@ -584,18 +595,11 @@
             lfViewport.classList.add('is-hidden');
             videoViewport.classList.remove('is-hidden');
 
-            var videoEl = getVideoEl();
-            if (videoEl && videoEl.getAttribute('src') !== videoSrc) {
-                videoEl.setAttribute('src', videoSrc);
-                videoEl.load();
-            }
             if (isInitialCalmLoad) {
                 playerProgress = 0;
-                if (videoEl && videoEl.readyState >= 1) {
-                    videoEl.currentTime = 0.1;
-                }
                 updateScrubUI();
             } else {
+                ensureVideoLoaded(wfId);
                 startPlaybackLoop(true);
             }
             return;
@@ -744,7 +748,7 @@
                 stopPlaybackLoop();
                 playerProgress = targetPct;
                 if (videoSrcForWorkflow(currentWorkflow)) {
-                    var videoEl = getVideoEl();
+                    var videoEl = ensureVideoLoaded(currentWorkflow);
                     if (videoEl && videoEl.duration) {
                         var seekSec = Math.min(
                             (targetPct / 100) * videoEl.duration,
