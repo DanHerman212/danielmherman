@@ -315,7 +315,7 @@ MIDDLEWARE = [
 TELEMETRY_IP_HASH_WINDOW = os.environ.get('TELEMETRY_IP_HASH_WINDOW', 'monthly').strip().lower()
 TELEMETRY_EXCLUDE_STAFF = True
 
-# ---------- SOCIAL OAUTH (Google & Microsoft, Phase 7) ----------
+# ---------- SOCIAL OAUTH (Google, Microsoft & GitHub) ----------
 def _optional_oauth_secret(env_var: str, secret_id: str) -> str:
     val = os.environ.get(env_var, '').strip()
     if val:
@@ -332,6 +332,8 @@ OAUTH_GOOGLE_CLIENT_ID = _optional_oauth_secret('OAUTH_GOOGLE_CLIENT_ID', 'oauth
 OAUTH_GOOGLE_CLIENT_SECRET = _optional_oauth_secret('OAUTH_GOOGLE_CLIENT_SECRET', 'oauth-google-client-secret')
 OAUTH_MICROSOFT_CLIENT_ID = _optional_oauth_secret('OAUTH_MICROSOFT_CLIENT_ID', 'oauth-microsoft-client-id')
 OAUTH_MICROSOFT_CLIENT_SECRET = _optional_oauth_secret('OAUTH_MICROSOFT_CLIENT_SECRET', 'oauth-microsoft-client-secret')
+OAUTH_GITHUB_CLIENT_ID = _optional_oauth_secret('OAUTH_GITHUB_CLIENT_ID', 'oauth-github-client-id')
+OAUTH_GITHUB_CLIENT_SECRET = _optional_oauth_secret('OAUTH_GITHUB_CLIENT_SECRET', 'oauth-github-client-secret')
 OAUTH_START_MAX_PER_WINDOW = int(os.environ.get('OAUTH_START_MAX_PER_WINDOW', '10'))
 OAUTH_START_WINDOW_SECONDS = int(os.environ.get('OAUTH_START_WINDOW_SECONDS', '900'))
 

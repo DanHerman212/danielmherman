@@ -459,13 +459,15 @@ class Profile(models.Model):
 
 
 class SocialAccount(models.Model):
-    """External OpenID Connect identity (Google or Microsoft) linked to a User."""
+    """External OAuth 2.0 / OpenID Connect identity (Google, Microsoft, or GitHub) linked to a User."""
 
     PROVIDER_GOOGLE = 'google'
     PROVIDER_MICROSOFT = 'microsoft'
+    PROVIDER_GITHUB = 'github'
     PROVIDER_CHOICES = [
         (PROVIDER_GOOGLE, 'Google'),
         (PROVIDER_MICROSOFT, 'Microsoft'),
+        (PROVIDER_GITHUB, 'GitHub'),
     ]
 
     user = models.ForeignKey(

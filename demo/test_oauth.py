@@ -1,4 +1,4 @@
-"""Tests for Google & Microsoft Social OAuth onboarding, provisioning, and rate limiting."""
+"""Tests for Google, Microsoft, and GitHub Social OAuth onboarding, provisioning, and rate limiting."""
 
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ OAUTH_TEST_SETTINGS = {
     'OAUTH_GOOGLE_CLIENT_SECRET': 'google-client-secret',
     'OAUTH_MICROSOFT_CLIENT_ID': 'msft-client-id',
     'OAUTH_MICROSOFT_CLIENT_SECRET': 'msft-client-secret',
+    'OAUTH_GITHUB_CLIENT_ID': 'github-client-id',
+    'OAUTH_GITHUB_CLIENT_SECRET': 'github-client-secret',
     'OAUTH_START_MAX_PER_WINDOW': 10,
     'OAUTH_START_WINDOW_SECONDS': 900,
     'DEMO_MAX_ACCOUNTS': 100,
@@ -35,7 +37,7 @@ OAUTH_TEST_SETTINGS = {
 }
 
 
-def _mock_json_response(status_code: int, payload: dict):
+def _mock_json_response(status_code: int, payload):
     resp = Mock()
     resp.status_code = status_code
     resp.json.return_value = payload
@@ -54,6 +56,7 @@ class SocialOAuthTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Continue with Google')
         self.assertContains(resp, 'Continue with Microsoft')
+        self.assertContains(resp, 'Continue with GitHub')
         self.assertContains(resp, '20 request credits')
         self.assertNotContains(resp, 'name="username"')
         self.assertNotContains(resp, 'name="password"')
@@ -287,3 +290,116 @@ class SocialOAuthTests(TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(resp['Location'], reverse('demo:a2ui_console'))
+
+    def test_github_oauth_start_pkce_state_and_no_oidc_prompt(self):
+        resp = self.client.get(
+            reverse('oauth_start', args=['github']),
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_FORWARDED_FOR='203.0.113.88',
+        )
+        self.assertEqual(resp.status_code, 302)
+        parsed = urlparse(resp['Location'])
+        self.assertEqual(parsed.netloc, 'github.com')
+        qs = parse_qs(parsed.query)
+
+        pending = self.client.session.get('oauth_pending')
+        self.assertIsNotNone(pending)
+        self.assertEqual(pending['provider'], 'github')
+        self.assertEqual(qs['scope'], ['read:user user:email'])
+        self.assertEqual(qs['code_challenge_method'], ['S256'])
+        self.assertNotIn('prompt', qs)
+        expected_challenge = (
+            base64.urlsafe_b64encode(
+                hashlib.sha256(pending['code_verifier'].encode('ascii')).digest()
+            )
+            .rstrip(b'=')
+            .decode('ascii')
+        )
+        self.assertEqual(qs['code_challenge'][0], expected_challenge)
+
+        ev = FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).first()
+        self.assertIsNotNone(ev)
+        self.assertEqual(ev.metadata, {'provider': 'github'})
+
+    @patch('demo.oauth.requests.get')
+    @patch('demo.oauth.requests.post')
+    def test_github_new_user_provisioning_private_email_fallback_and_returning_login(self, mock_post, mock_get):
+        start_resp = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+        state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
+
+        mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-1'})
+        mock_get.side_effect = [
+            _mock_json_response(200, {'id': 424242, 'login': 'octodoc', 'name': None, 'email': None}),
+            _mock_json_response(200, [
+                {'email': 'unverified@clinic.org', 'primary': False, 'verified': False},
+                {'email': 'secondary@clinic.org', 'primary': False, 'verified': True},
+                {'email': 'Primary@Clinic.org', 'primary': True, 'verified': True},
+            ]),
+        ]
+
+        cb_resp = self.client.get(
+            reverse('oauth_callback', args=['github']),
+            {'code': 'gh-code-1', 'state': state},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(cb_resp.status_code, 302)
+        self.assertEqual(cb_resp['Location'], reverse('demo:a2ui_console'))
+
+        social = SocialAccount.objects.get(provider='github', provider_uid='424242')
+        user = social.user
+        self.assertEqual(social.email, 'primary@clinic.org')
+        self.assertTrue(user.username.startswith('gh_'))
+        self.assertEqual(Profile.for_user(user).display_name, 'octodoc')
+        self.assertEqual(DemoQuota.remaining(user), 20)
+
+        self.client.logout()
+        with override_settings(DEMO_MAX_ACCOUNTS=1):
+            start2 = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+            state2 = parse_qs(urlparse(start2['Location']).query)['state'][0]
+            mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-2'})
+            mock_get.side_effect = [
+                _mock_json_response(200, {'id': 424242, 'login': 'octodoc', 'name': 'Octo Doc, MD', 'email': None}),
+                _mock_json_response(200, [{'email': 'primary@clinic.org', 'primary': True, 'verified': True}]),
+            ]
+            cb2 = self.client.get(
+                reverse('oauth_callback', args=['github']),
+                {'code': 'gh-code-2', 'state': state2},
+                HTTP_USER_AGENT=HUMAN_UA,
+            )
+            self.assertEqual(cb2.status_code, 302)
+            self.assertEqual(cb2['Location'], reverse('demo:a2ui_console'))
+
+        self.assertEqual(SocialAccount.objects.count(), 1)
+        self.assertEqual(Profile.for_user(user).display_name, 'Octo Doc, MD')
+
+    @patch('demo.oauth.requests.get')
+    @patch('demo.oauth.requests.post')
+    def test_github_unverified_email_rejected(self, mock_post, mock_get):
+        start_resp = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+        state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
+
+        mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-unv'})
+        mock_get.side_effect = [
+            _mock_json_response(200, {'id': 989898, 'login': 'unvdoc', 'name': 'Unverified Doc'}),
+            _mock_json_response(200, [{'email': 'unverified@clinic.org', 'primary': True, 'verified': False}]),
+        ]
+
+        resp = self.client.get(
+            reverse('oauth_callback', args=['github']),
+            {'code': 'gh-code-unv', 'state': state},
+            HTTP_USER_AGENT=HUMAN_UA,
+            follow=True,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'verified GitHub email')
+        self.assertEqual(SocialAccount.objects.count(), 0)
+
+    def test_github_button_hidden_when_unconfigured_outside_debug(self):
+        with override_settings(DEBUG=False, OAUTH_GITHUB_CLIENT_ID='', OAUTH_GITHUB_CLIENT_SECRET=''):
+            login_resp = self.client.get(reverse('login'), HTTP_USER_AGENT=HUMAN_UA)
+            self.assertEqual(login_resp.status_code, 200)
+            self.assertNotContains(login_resp, 'Continue with GitHub')
+
+            start_resp = self.client.get(reverse('oauth_start', args=['github']), follow=True)
+            self.assertEqual(start_resp.status_code, 200)
+            self.assertContains(start_resp, 'GitHub sign-in is not configured in this environment yet.')
