@@ -653,6 +653,14 @@ class ShowcaseVideoTests(TestCase):
         resp = self.client.get('/videos/not_allowed.mp4')
         self.assertEqual(resp.status_code, 404)
 
+    def test_homepage_video_uses_lazy_preload_none_poster_and_v2(self):
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'preload="none"')
+        self.assertContains(resp, 'video_1_poster')
+        self.assertContains(resp, 'video_1.mp4?v=2')
+        self.assertNotContains(resp, 'preload="auto"')
+
 
 class LegalPagesTests(TestCase):
     """Track 1B: public /privacy/ and /terms/ pages and footer/login discovery links."""
