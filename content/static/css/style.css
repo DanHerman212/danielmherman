@@ -3083,35 +3083,6 @@ html {
     padding: 1.75rem 0 2.5rem;
 }
 
-.arch-hero-backdrop {
-    position: absolute;
-    top: 0;
-    right: clamp(10rem, 18vw, 22rem);
-    bottom: 0;
-    width: min(58%, 740px);
-    background-image: url('../images/ecc_hero_backdrop.jpg');
-    background-size: cover;
-    background-position: right center;
-    background-repeat: no-repeat;
-    pointer-events: none;
-    z-index: 0;
-}
-
-.arch-hero-backdrop::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        90deg,
-        #f8fafc 0%,
-        rgba(248, 250, 252, 0.9) 24%,
-        rgba(248, 250, 252, 0.14) 55%,
-        rgba(248, 250, 252, 0.08) 82%,
-        rgba(248, 250, 252, 0.72) 94%,
-        #f8fafc 100%
-    );
-}
-
 .arch-hero-inner {
     position: relative;
     z-index: 1;
@@ -3120,14 +3091,7 @@ html {
 .arch-band-works {
     background: linear-gradient(180deg, #f3f7fc 0%, #edf4fb 100%);
     border-bottom: 1px solid #d5e2f0;
-    padding: 2.25rem 0 2.75rem;
-}
-
-.arch-band-dives {
-    background: linear-gradient(180deg, #ebf3fc 0%, #e1ecf9 100%);
-    border-bottom: 1px solid #d5e2f0;
-    padding: 2.5rem 0 3.25rem;
-    color: #0f172a;
+    padding: 2.25rem 0 3.25rem;
 }
 
 /* 1. Opening Header */
@@ -3176,7 +3140,7 @@ html {
 }
 
 .arch-opening-copy {
-    max-width: 44rem;
+    max-width: 52rem;
 }
 
 .arch-title {
@@ -3286,6 +3250,13 @@ html {
     color: #0f172a;
 }
 
+.arch-stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 0.95fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
 .arch-map-card {
     position: relative;
     background-color: #ffffff;
@@ -3306,7 +3277,6 @@ html {
 .arch-svg-map {
     width: 100%;
     height: auto;
-    max-height: clamp(260px, calc(100vh - 300px), 420px);
     display: block;
     user-select: none;
 }
@@ -3435,6 +3405,10 @@ html {
     fill: #0f172a;
 }
 
+.cf-node-text-gov {
+    font-size: 11.25px;
+}
+
 .cf-node-core .cf-node-text {
     font-size: 13px;
     font-weight: 700;
@@ -3510,6 +3484,16 @@ html {
     padding: 0;
 }
 
+.arch-stage-grid .arch-beat-card {
+    position: sticky;
+    top: 5.5rem;
+}
+
+.arch-stage-grid .arch-beat-meta {
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+}
+
 .arch-beat-bar {
     height: 3px;
     background: linear-gradient(90deg, #0284c7 0%, #38bdf8 55%, #0d9488 100%);
@@ -3576,102 +3560,6 @@ html {
 .arch-beat-meta-val {
     color: #334155;
     line-height: 1.5;
-}
-
-/* 3. Deep Dives (Lightened Sky-Slate Tiles) */
-.arch-dives {
-    padding-top: 0;
-    border-top: none;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-}
-
-.arch-dives-head {
-    margin-bottom: 0;
-}
-
-.arch-band-dives .arch-section-heading {
-    color: #0f172a;
-}
-
-.arch-band-dives .arch-section-hint {
-    color: #475569;
-}
-
-.arch-dive-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-}
-
-.arch-dive-group-label {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #0369a1;
-}
-
-.arch-dive-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.65rem;
-}
-
-.arch-dive-tile {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.9rem 1rem;
-    background-color: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 0.625rem;
-    text-decoration: none;
-    color: #0f172a;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease, background-color 0.16s ease;
-}
-
-.arch-dive-tile:hover {
-    border-color: #0284c7;
-    background-color: #f8fbff;
-    color: #0f172a;
-    box-shadow: 0 6px 16px rgba(2, 132, 199, 0.1);
-    transform: translateY(-1px);
-}
-
-.arch-dive-left {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    min-width: 0;
-}
-
-.arch-dive-num {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: #0369a1;
-    background-color: #f0f9ff;
-    border: 1px solid #bae6fd;
-    border-radius: 0.3rem;
-    padding: 0.12rem 0.4rem;
-    flex-shrink: 0;
-}
-
-.arch-dive-name {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #0f172a;
-}
-
-.arch-dive-arrow {
-    color: #0284c7;
-    font-size: 0.75rem;
-    font-weight: 600;
-    flex-shrink: 0;
 }
 
 /* Dedicated Layer Deep-Dive Page (project_layer.html) */
@@ -3983,14 +3871,21 @@ html {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .arch-dive-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .arch-stage-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .arch-stage-grid .arch-beat-card {
+        position: static;
+    }
+
+    .arch-stage-grid .arch-beat-meta {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 560px) {
-    .cc-beat-grid,
-    .arch-dive-grid {
+    .cc-beat-grid {
         grid-template-columns: 1fr;
     }
 }
@@ -4039,23 +3934,10 @@ html {
         height: 580px;
     }
 
-    .arch-beat-meta {
+    .arch-beat-meta,
+    .arch-stage-grid .arch-beat-meta {
         grid-template-columns: 1fr;
         margin: 0 -1.5rem;
-    }
-
-    .arch-hero-backdrop {
-        right: 0;
-        width: 100%;
-    }
-
-    .arch-hero-backdrop::after {
-        background: linear-gradient(
-            90deg,
-            rgba(248, 250, 252, 0.94) 0%,
-            rgba(248, 250, 252, 0.78) 55%,
-            rgba(248, 250, 252, 0.45) 100%
-        );
     }
 
     .arch-terms-table thead {
