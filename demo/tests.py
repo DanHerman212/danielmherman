@@ -1750,11 +1750,11 @@ class A2uiAskStreamTests(TestCase):
         body = self._body(response).decode('utf-8')
         frames = []
         for block in body.strip().split('\n\n'):
-            lines = [l for l in block.split('\n') if l.strip() and not l.startswith(':')]
+            lines = [line for line in block.split('\n') if line.strip() and not line.startswith(':')]
             if not lines:
                 continue
-            name = next(l[len('event:'):].strip() for l in lines if l.startswith('event:'))
-            raw = next(l[len('data:'):].lstrip() for l in lines if l.startswith('data:'))
+            name = next(line[len('event:'):].strip() for line in lines if line.startswith('event:'))
+            raw = next(line[len('data:'):].lstrip() for line in lines if line.startswith('data:'))
             frames.append((name, json.loads(raw)))
         return frames
 

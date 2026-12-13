@@ -41,7 +41,8 @@ _ALLOWED_URL_SCHEMES = {"http", "https", "mailto"}
 @register.filter
 def sanitize(value):
     """nh3-clean rich HTML so templates can render it without |safe risk."""
-    return mark_safe(nh3.clean(
+    # Cleaned by nh3 allowlist above before template rendering.
+    return mark_safe(nh3.clean(  # nosec B308 B703
         str(value or ""),
         tags=_ALLOWED_TAGS,
         attributes=_ALLOWED_ATTRIBUTES,
@@ -78,7 +79,8 @@ def render_inline_code(value):
     """HTML-escape plain text first, then render backticked spans as inline code."""
     escaped = escape(str(value or ""))
     rendered = _INLINE_CODE_RE.sub(r'<code class="arch-code">\1</code>', escaped)
-    return mark_safe(rendered)
+    # Escaped with django.utils.html.escape before wrapping fixed tags.
+    return mark_safe(rendered)  # nosec B308 B703
 
 
 @register.filter
@@ -87,4 +89,5 @@ def render_arch_inline(value):
     escaped = escape(str(value or ""))
     rendered = _INLINE_CODE_RE.sub(r'<code class="arch-code">\1</code>', escaped)
     rendered = _INLINE_BOLD_RE.sub(r"<strong>\1</strong>", rendered)
-    return mark_safe(rendered)
+    # Escaped with django.utils.html.escape before wrapping fixed tags.
+    return mark_safe(rendered)  # nosec B308 B703

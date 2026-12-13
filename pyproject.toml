@@ -1,11 +1,18 @@
 [tool.ruff]
 target-version = "py312"
 line-length = 88
+exclude = [".venv", "_archive", "node_modules", "staticfiles"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "**/__init__.py" = ["F401"]
 "**/migrations/*.py" = ["RUF012"]
 "**/admin.py" = ["RUF012"]
+"danielmherman/asgi.py" = ["E402"]
+"demo/verify_live_citations.py" = ["E402"]
 
 [tool.pyright]
 pythonVersion = "3.12"
