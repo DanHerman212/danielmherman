@@ -21,7 +21,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Conversation, DemoPatient, DemoQuota
+from demo.models import Conversation, DemoPatient, DemoQuota
 
 AGENT_REPLY = {
     'question': 'Assess the 30-day readmission risk for admission 90000009.',
@@ -144,7 +144,7 @@ class ConversationLifecycleTests(TestCase):
         self, mocked
     ):
         """The retry is then the first successful turn, and costs one credit."""
-        from .agent_client import AgentError
+        from demo.agent_client import AgentError
 
         mocked.side_effect = AgentError('agent refused', spent=True)
 
@@ -242,7 +242,7 @@ class ConversationLifecycleTests(TestCase):
 
     @patch('demo.views.ask_agent')
     def test_retry_after_failed_opening_turn_claims_one_credit_on_success(self, mocked):
-        from .agent_client import AgentError
+        from demo.agent_client import AgentError
 
         DemoQuota.objects.create(user=self.user, daily_limit=5)
         mocked.side_effect = [AgentError('agent down', spent=True), dict(AGENT_REPLY)]

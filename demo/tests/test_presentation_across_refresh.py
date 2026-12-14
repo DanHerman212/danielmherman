@@ -22,8 +22,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .conversations import turn_payloads
-from .models import Conversation, DemoPatient, Turn
+from demo.conversations import turn_payloads
+from demo.models import Conversation, DemoPatient, Turn
 
 #: The turn the console drew, as the agent now sends it: four note sources, then the
 #: curated cohort the comparison table rests on, and the workflow that produced both.

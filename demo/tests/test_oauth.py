@@ -13,8 +13,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from content.models import FunnelEvent
-
-from .models import DemoQuota, Profile, SocialAccount
+from demo.models import DemoQuota, Profile, SocialAccount
 
 User = get_user_model()
 

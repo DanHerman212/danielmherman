@@ -1,6 +1,6 @@
 from django.test import SimpleTestCase
 
-from .agent_contract import AgentResponseError, validate_agent_response
+from demo.agent_contract import AgentResponseError, validate_agent_response
 
 
 class AgentContractTests(SimpleTestCase):

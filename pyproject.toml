@@ -12,7 +12,6 @@ ignore = ["E501"]
 "**/migrations/*.py" = ["RUF012"]
 "**/admin.py" = ["RUF012"]
 "danielmherman/asgi.py" = ["E402"]
-"demo/verify_live_citations.py" = ["E402"]
 
 [tool.pyright]
 pythonVersion = "3.12"

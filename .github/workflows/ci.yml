@@ -73,7 +73,7 @@ jobs:
       - name: Architecture layer-separation & frontend boundary gate
         env:
           ENVIRONMENT: development
-        run: python manage.py test demo.test_layer_separation demo.test_frontend_boundaries --verbosity 1
+        run: python manage.py test demo.tests.test_layer_separation demo.tests.test_frontend_boundaries --verbosity 1
 
       - name: Full offline Django test suite
         env:

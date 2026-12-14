@@ -2,7 +2,7 @@
 
 Presentation layer for full stack AI Application.  Designed to help health care professionals assess unplanned readmission risk for patients admitted for more than 24 hrs.
 
-![The copilot's front door](../../images/front-door.png)
+![The copilot's front door](../assets/front-door.png)
 
 ## Capabilities
 

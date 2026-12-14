@@ -9,7 +9,7 @@ shell still having a name and an avatar to draw while it is blank.
 from django.contrib.auth.models import User
 from django.test import TestCase
 
-from .models import Profile
+from demo.models import Profile
 
 
 class ProfileTests(TestCase):

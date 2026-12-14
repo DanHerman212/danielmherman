@@ -29,7 +29,7 @@ from demo.fixtures import (
     offered_commands,
 )
 
-_ECC_ROOT = Path(__file__).resolve().parents[2] / 'enterprise_clinical_copilot'
+_ECC_ROOT = Path(__file__).resolve().parents[3] / 'enterprise_clinical_copilot'
 
 
 def _agent_chip_questions():

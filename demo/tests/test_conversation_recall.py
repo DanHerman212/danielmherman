@@ -17,7 +17,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Conversation, DemoPatient, Turn
+from demo.models import Conversation, DemoPatient, Turn
 
 ENVELOPE = {
     'surface_id': 'main',
