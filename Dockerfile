@@ -17,7 +17,7 @@ WORKDIR /src
 # image existed. There is one config now — the console's own two-entry build went with
 # the split-pane scripts it bundled.
 COPY package.json package-lock.json vite.clinical.config.js ./
-RUN npm ci
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY static/js ./static/js
 RUN npm run build
 
@@ -39,8 +39,8 @@ WORKDIR /app
 # source-built `psycopg2` — if pip starts failing on a compile step, that is why.)
 
 # Install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.lock .
+RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements.lock
 
 # Copy project files
 COPY . .

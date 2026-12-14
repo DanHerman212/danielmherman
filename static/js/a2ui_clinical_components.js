@@ -69,7 +69,7 @@ export function buildClinicalCatalog(basicCatalog) {
 export function mountSurfaces(host, envelopes) {
   // The markdown provider must sit above the surface: the basic catalog's Text
   // renders markdown, and without it a heading shows its literal `## `.
-  new ContextProvider(host, { context: Context.markdown, initialValue: renderMarkdown });
+  host._markdownProvider = new ContextProvider(host, { context: Context.markdown, initialValue: renderMarkdown });
 
   for (const envelope of envelopes) {
     const processor = new MessageProcessor([buildClinicalCatalog(basicCatalog)]);

@@ -21,7 +21,7 @@ set -e
 
 cd "$(dirname "$0")/.."
 
-[ -d node_modules ] || npm ci
+[ -d node_modules ] || npm ci --ignore-scripts
 npm run build
 
 ENVIRONMENT=development

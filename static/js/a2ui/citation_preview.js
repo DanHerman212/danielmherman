@@ -203,7 +203,11 @@ function parseNumberedList(text) {
 
   const items = markers.map((marker, index) => {
     const end = index + 1 < markers.length ? markers[index + 1].start : text.length;
-    return text.slice(marker.bodyAt, end).trim().replace(/[.;]+$/, '');
+    let cleaned = text.slice(marker.bodyAt, end).trim();
+    while (cleaned.endsWith('.') || cleaned.endsWith(';')) {
+      cleaned = cleaned.slice(0, -1);
+    }
+    return cleaned;
   }).filter(Boolean);
   if (items.length < 2) return null;
 

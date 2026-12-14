@@ -34,7 +34,7 @@
      `CitedNarrativeElement`'s own by hand rather than shared, because that one runs in
      the bundle and this one runs beside the page: two build targets, one pattern, and
      a test that asserts they have not drifted. */
-  var MARKER = '\\^\\[\\s*(?:PMID\\s*[:#]?\\s*)?(\\d+)\\s*\\]';
+  var MARKER = '\\^\\[[ \\t]{0,4}(?:PMID[ \\t]{0,4}[:#]?[ \\t]{0,4})?(\\d{1,12})[ \\t]{0,4}\\]';
 
   function markerPattern() {
     return new RegExp(MARKER, 'gi');
