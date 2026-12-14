@@ -10,6 +10,8 @@ urlpatterns = [
     path('', views.landing, name='landing'),
     # A2UI — the guarded application behind the front door.
     path('a2ui/', views.a2ui_console, name='a2ui_console'),
+    path('a2ui/onboarding/dismiss/', views.dismiss_guide_onboarding,
+         name='dismiss_guide_onboarding'),
     # The `@` selector's lookup, over the local patient table.
     path('a2ui/patients/', views.patient_autocomplete, name='patient_autocomplete'),
     path('a2ui/ask/', views.a2ui_ask, name='a2ui_ask'),

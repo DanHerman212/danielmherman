@@ -28,6 +28,20 @@ the run are not here — they belong to a turn.
               <strong id="remaining">{{ remaining }}</strong>
             </span>
           </div>
+          {% if show_guide_callout %}
+          <div class="cp-guide-callout" id="cp-guide-callout"
+               role="dialog" aria-labelledby="cp-guide-callout-title"
+               data-dismiss-url="{% url 'demo:dismiss_guide_onboarding' %}">
+            <p class="cp-guide-callout-title" id="cp-guide-callout-title">Start with the Demo User Guide</p>
+            <p class="cp-guide-callout-body">
+              Open the menu above anytime for the <strong>Demo User Guide</strong>, the synthetic Patient Directory, and your remaining request credits.
+            </p>
+            <div class="cp-guide-callout-actions">
+              <button type="button" class="cp-btn cp-btn-quiet" id="cp-guide-callout-dismiss">Dismiss</button>
+              <a class="cp-btn cp-btn-solid" id="cp-guide-callout-continue" href="{% url 'demo:guide' %}">Continue</a>
+            </div>
+          </div>
+          {% endif %}
         </div>
       </div>
     </header>
