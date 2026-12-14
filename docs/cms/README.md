@@ -2,8 +2,6 @@
 
 Custom CMS written in Django, designed to create content indie web style using POSSE (Publish on your Own Site, Syndicate Elsewhere) philosophy
 
-![cms](../../images/cms.png)
-
 ## Capabilities
 
 | Capability | What it does |
