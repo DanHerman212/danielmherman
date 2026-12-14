@@ -11,7 +11,7 @@ urlpatterns = [
     # Admin off the default path (S1-05); env-configurable via ADMIN_PATH.
     path(f'{settings.ADMIN_PATH}/', admin.site.urls),
     path('ckeditor5/', include('django_ckeditor_5.urls')),
-    # Login/logout + Social OAuth (Google & Microsoft, Phase 7).
+    # Login/logout + Social OAuth (Google & GitHub).
     path('accounts/login/', demo_oauth.DemoLoginView.as_view(), name='login'),
     path(
         'accounts/staff-login/',

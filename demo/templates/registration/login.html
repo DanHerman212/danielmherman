@@ -1,7 +1,7 @@
 {% extends "demo/app_base.html" %}
 {% comment %}
 Public sign-in surface for Enterprise Clinical Copilot.
-Offers Google, Microsoft & GitHub self-service OAuth only (with 20 request credits).
+Offers Google & GitHub self-service OAuth only (with 20 request credits).
 Issued/staff Django password login lives separately at /accounts/staff-login/.
 {% endcomment %}
 
@@ -41,7 +41,7 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
         {% endfor %}
       {% endif %}
 
-      {% if show_google or show_microsoft or show_github %}
+      {% if show_google or show_github %}
       <div class="cp-oauth-group">
         {% if show_google %}
         <a class="cp-oauth-btn"
@@ -53,19 +53,6 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
             <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
           </svg>
           <span>Continue with Google</span>
-        </a>
-        {% endif %}
-
-        {% if show_microsoft %}
-        <a class="cp-oauth-btn"
-           href="{% url 'oauth_start' 'microsoft' %}{% if next %}?next={{ next|urlencode }}{% endif %}">
-          <svg class="cp-oauth-icon" viewBox="0 0 21 21" aria-hidden="true">
-            <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
-            <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
-            <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
-            <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
-          </svg>
-          <span>Continue with Microsoft</span>
         </a>
         {% endif %}
 

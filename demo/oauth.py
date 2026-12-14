@@ -1,4 +1,4 @@
-"""First-party OAuth 2.0 / OpenID Connect (PKCE + state) for Google, Microsoft, and GitHub."""
+"""First-party OAuth 2.0 / OpenID Connect (PKCE + state) for Google and GitHub."""
 
 from __future__ import annotations
 
@@ -46,14 +46,6 @@ PROVIDERS = {
         'scope': 'openid email profile',
         'prompt': 'select_account',
     },
-    SocialAccount.PROVIDER_MICROSOFT: {
-        'label': 'Microsoft',
-        'authorize_url': 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-        'token_url': 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
-        'userinfo_url': 'https://graph.microsoft.com/oidc/userinfo',
-        'scope': 'openid email profile',
-        'prompt': 'select_account',
-    },
     SocialAccount.PROVIDER_GITHUB: {
         'label': 'GitHub',
         'authorize_url': 'https://github.com/login/oauth/authorize',
@@ -66,7 +58,6 @@ PROVIDERS = {
 
 _USERNAME_PREFIX = {
     SocialAccount.PROVIDER_GOOGLE: 'g',
-    SocialAccount.PROVIDER_MICROSOFT: 'm',
     SocialAccount.PROVIDER_GITHUB: 'gh',
 }
 
@@ -84,8 +75,6 @@ def provider_credentials(provider: str) -> tuple[str, str]:
     """Return (client_id, client_secret) configured for an OAuth provider."""
     if provider == SocialAccount.PROVIDER_GOOGLE:
         return settings.OAUTH_GOOGLE_CLIENT_ID, settings.OAUTH_GOOGLE_CLIENT_SECRET
-    if provider == SocialAccount.PROVIDER_MICROSOFT:
-        return settings.OAUTH_MICROSOFT_CLIENT_ID, settings.OAUTH_MICROSOFT_CLIENT_SECRET
     if provider == SocialAccount.PROVIDER_GITHUB:
         return settings.OAUTH_GITHUB_CLIENT_ID, settings.OAUTH_GITHUB_CLIENT_SECRET
     return '', ''
@@ -99,14 +88,11 @@ def is_provider_configured(provider: str) -> bool:
 def login_oauth_context() -> dict:
     """Context shared with registration/login.html for social buttons."""
     google_ready = is_provider_configured(SocialAccount.PROVIDER_GOOGLE)
-    microsoft_ready = is_provider_configured(SocialAccount.PROVIDER_MICROSOFT)
     github_ready = is_provider_configured(SocialAccount.PROVIDER_GITHUB)
     return {
         'google_configured': google_ready,
-        'microsoft_configured': microsoft_ready,
         'github_configured': github_ready,
         'show_google': settings.DEBUG or google_ready,
-        'show_microsoft': settings.DEBUG or microsoft_ready,
         'show_github': settings.DEBUG or github_ready,
         'credit_limit': settings.DEMO_CREDIT_LIMIT,
     }
@@ -151,7 +137,7 @@ def _split_name(display_name: str) -> tuple[str, str]:
 
 
 class DemoLoginView(auth_views.LoginView):
-    """Public login view adding Google, Microsoft & GitHub OAuth context alongside issued login."""
+    """Public login view adding Google & GitHub OAuth context alongside issued login."""
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
