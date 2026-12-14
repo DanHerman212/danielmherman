@@ -1,4 +1,4 @@
-"""Tests for Google, Microsoft, and GitHub Social OAuth onboarding, provisioning, and rate limiting."""
+"""Tests for Google and GitHub Social OAuth onboarding, provisioning, and rate limiting."""
 
 from __future__ import annotations
 
@@ -26,8 +26,6 @@ HUMAN_UA = (
 OAUTH_TEST_SETTINGS = {
     'OAUTH_GOOGLE_CLIENT_ID': 'google-client-id',
     'OAUTH_GOOGLE_CLIENT_SECRET': 'google-client-secret',
-    'OAUTH_MICROSOFT_CLIENT_ID': 'msft-client-id',
-    'OAUTH_MICROSOFT_CLIENT_SECRET': 'msft-client-secret',
     'OAUTH_GITHUB_CLIENT_ID': 'github-client-id',
     'OAUTH_GITHUB_CLIENT_SECRET': 'github-client-secret',
     'OAUTH_START_MAX_PER_WINDOW': 10,
@@ -55,8 +53,8 @@ class SocialOAuthTests(TestCase):
         resp = self.client.get(reverse('login'), HTTP_USER_AGENT=HUMAN_UA)
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'Continue with Google')
-        self.assertContains(resp, 'Continue with Microsoft')
         self.assertContains(resp, 'Continue with GitHub')
+        self.assertNotContains(resp, 'Continue with Microsoft')
         self.assertContains(resp, '20 request credits')
         self.assertNotContains(resp, 'name="username"')
         self.assertNotContains(resp, 'name="password"')
@@ -163,32 +161,6 @@ class SocialOAuthTests(TestCase):
 
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
-    def test_microsoft_new_user_provisioning(self, mock_post, mock_get):
-        start_resp = self.client.get(reverse('oauth_start', args=['microsoft']), HTTP_USER_AGENT=HUMAN_UA)
-        self.assertEqual(start_resp.status_code, 302)
-        self.assertEqual(urlparse(start_resp['Location']).netloc, 'login.microsoftonline.com')
-        state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
-
-        mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-ms-1'})
-        mock_get.return_value = _mock_json_response(200, {
-            'sub': 'msft-oid-999',
-            'email': 'bob@hospital.org',
-            'name': 'Bob Patel',
-        })
-
-        cb_resp = self.client.get(
-            reverse('oauth_callback', args=['microsoft']),
-            {'code': 'ms-code', 'state': state},
-            HTTP_USER_AGENT=HUMAN_UA,
-        )
-        self.assertEqual(cb_resp.status_code, 302)
-        self.assertEqual(cb_resp['Location'], reverse('demo:a2ui_console'))
-        social = SocialAccount.objects.get(provider='microsoft', provider_uid='msft-oid-999')
-        self.assertEqual(DemoQuota.remaining(social.user), 20)
-        self.assertEqual(Profile.for_user(social.user).display_name, 'Bob Patel')
-
-    @patch('demo.oauth.requests.get')
-    @patch('demo.oauth.requests.post')
     def test_global_account_cap_blocks_new_social_signup(self, mock_post, mock_get):
         User.objects.create_user('existing_non_staff', password='x')
 
@@ -258,15 +230,20 @@ class SocialOAuthTests(TestCase):
         self.assertNotEqual(state, '')
 
     def test_oauth_start_ip_throttling_and_unconfigured_provider(self):
+        self.assertEqual(
+            self.client.get(reverse('oauth_start', args=['microsoft'])).status_code,
+            404,
+        )
+
         with override_settings(OAUTH_START_MAX_PER_WINDOW=3):
             for _ in range(3):
                 r = self.client.get(
-                    reverse('oauth_start', args=['microsoft']),
+                    reverse('oauth_start', args=['github']),
                     HTTP_X_FORWARDED_FOR='198.51.100.77',
                 )
                 self.assertEqual(r.status_code, 302)
             r_limited = self.client.get(
-                reverse('oauth_start', args=['microsoft']),
+                reverse('oauth_start', args=['github']),
                 HTTP_X_FORWARDED_FOR='198.51.100.77',
             )
             self.assertEqual(r_limited.status_code, 429)
