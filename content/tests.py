@@ -811,6 +811,17 @@ class ArchitectureHubOverhaulTests(TestCase):
         self.assertIn('rel="noopener"', eval_section)
         self.assertNotIn('style=', eval_section)
 
+    def test_hamburger_menu_omits_home_section_links(self):
+        resp = self.client.get('/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        nav_block = html.split('id="nav-dropdown-menu"', 1)[1].split('</nav>', 1)[0]
+        self.assertNotIn('#bio', nav_block)
+        self.assertNotIn('#projects', nav_block)
+        self.assertIn('/projects/enterprise-clinical-copilot/', nav_block)
+        self.assertIn('Resume', nav_block)
+        self.assertIn('Live Demo', nav_block)
+
 
 
 
