@@ -58,7 +58,7 @@ case "${1:-}" in
     }
 
     echo "waiting for the forwarding path on $IP..."
-    ready_when 80 http 301 60 "http://$DOMAIN" || {
+    ready_when 80 http 301 60 "$DOMAIN:80 (HTTP->HTTPS 301)" || {
       echo "LB never answered on port 80; DNS untouched, nothing to undo" >&2
       exit 1
     }

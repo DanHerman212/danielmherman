@@ -1,0 +1,17 @@
+flowchart LR
+    Browser["Browser\nClinician / Visitor"]
+    Edge["Global External ALB\nCloud Armor + Cloud CDN"]
+    GCS["GCS Media Bucket\n/videos/* · HTTP 206"]
+    BFF["Django 6 BFF\nCloud Run (ASGI)"]
+    CMS["content/\nPortfolio CMS · Resume"]
+    Demo["demo/\nA2UI Console · OAuth · Quotas"]
+    SQL["Cloud SQL\nPostgreSQL"]
+    Agent["Agent Orchestrator\nenterprise_clinical_copilot"]
+
+    Browser -->|HTTPS| Edge
+    Edge -->|"/videos/*"| GCS
+    Edge -->|"/*"| BFF
+    BFF --> CMS
+    BFF --> Demo
+    BFF <-->|ORM / Cache| SQL
+    Demo -->|"OIDC · SSE"| Agent

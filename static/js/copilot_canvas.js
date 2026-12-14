@@ -544,7 +544,7 @@
     if (!contextState) return;
     if (expiresAt) {
       var when = new Date(expiresAt);
-      contextState.textContent = isNaN(when.getTime())
+      contextState.textContent = Number.isNaN(when.getTime())
         ? ''
         : 'Saved until ' + when.toLocaleDateString(
             undefined, { day: 'numeric', month: 'short' });
@@ -775,7 +775,7 @@
     }
 
     inFlight = true;
-    send(hadmId).finally(function () { inFlight = false; });
+    void send(hadmId).finally(function () { inFlight = false; });
   });
 
   /* What `copilot_threads.js` is allowed to drive.

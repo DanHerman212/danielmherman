@@ -8,20 +8,7 @@ This repository serves as **Layer 1 (Client & BFF)** and **Layer 2 (Edge & Front
 
 ## System Topology
 
-```text
-Browser
-  |
-  v
-Global External ALB (Edge: Cloud Armor path-scoped throttles + Cloud CDN Option B)
-  |-- /videos/*  --> Cloud CDN (CACHE_ALL_STATIC)    --> GCS Media Bucket (HTTP 206 byte-range)
-  '-- /*         --> Cloud CDN (USE_ORIGIN_HEADERS)  --> Cloud Run: Django 6 BFF (ASGI / uvicorn)
-                                                           |-- content/ (Portfolio CMS, Resume, Legal)
-                                                           '-- demo/    (A2UI Console, Auth, Quota)
-                                                                 |
-                                                                 | Server-to-server OIDC SSE stream
-                                                                 v
-                                                       Cloud Run: Agent Orchestrator (enterprise_clinical_copilot)
-```
+![danielmherman — System Topology](docs/assets/system_topology.svg)
 
 ---
 

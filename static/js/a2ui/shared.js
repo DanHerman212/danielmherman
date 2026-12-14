@@ -105,7 +105,7 @@ const BLOCK_SETTLE = css`
 // recognised: a marker this cannot read is drawn as literal text, which is what a reader
 // saw in production instead of a citation (2026-10-13). The agent strips a marker naming
 // a record the turn does not have — in either form — so nothing here points at nothing.
-const MARKER = /\^\[\s*(?:PMID\s*[:#]?\s*)?(\d+)\s*\]/gi;
+const MARKER = /\^\[[ \t]{0,4}(?:PMID[ \t]{0,4}[:#]?[ \t]{0,4})?(\d{1,12})[ \t]{0,4}\]/gi;
 
 /**
  * The record a PMID addresses. One builder, so a marker and the card beneath it

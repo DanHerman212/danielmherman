@@ -21,6 +21,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.views.decorators.http import require_GET
 
 from .agent_client import ask as ask_agent  # noqa: F401
 from .agent_client import ask_stream as ask_agent_stream  # noqa: F401
@@ -78,6 +79,7 @@ logger = logging.getLogger(__name__)
 # live branch runs the real agent once the endpoint is deployed.
 # --------------------------------------------------------------------------- #
 
+@require_GET
 def landing(request):
     """Retired /demo/ front door: route directly to Live Console or OAuth Sign In."""
     if request.user.is_authenticated:
@@ -86,6 +88,7 @@ def landing(request):
     return redirect(f"{reverse('login')}?next={console_url}")
 
 
+@require_GET
 @login_required
 def a2ui_console(request):
     """The application behind the front door: the shell for a signed-in account.
