@@ -403,6 +403,10 @@ class Profile(models.Model):
         blank=True,
         help_text='Provider picture on a social sign-in. Empty renders initials.',
     )
+    guide_onboarding_dismissed = models.BooleanField(
+        default=False,
+        help_text='True once the user has dismissed or followed the first-visit User Guide callout.',
+    )
 
     class Meta:
         verbose_name = 'profile'

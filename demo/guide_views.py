@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.templatetags.static import static
 from django.views.decorators.http import require_GET
 
-from .models import DemoPatient
+from .models import DemoPatient, Profile
 
 STARTER_PATIENT_GUIDANCE = (
     (90000005, 'Try /ehr for readmission risk, TreeSHAP drivers, and PubMed benchmark'),
@@ -146,6 +146,10 @@ def _guide_interactive_data():
 @require_GET
 def guide(request):
     """The Demo User Guide built from the verified interactive prototype."""
+    profile = Profile.for_user(request.user)
+    if not profile.guide_onboarding_dismissed:
+        profile.guide_onboarding_dismissed = True
+        profile.save(update_fields=['guide_onboarding_dismissed'])
     return render(request, 'demo/guide.html', {
         'patient_count': DemoPatient.objects.count(),
         'credit_limit': settings.DEMO_CREDIT_LIMIT,

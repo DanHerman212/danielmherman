@@ -19,9 +19,10 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from .agent_client import ask as ask_agent  # noqa: F401
 from .agent_client import ask_stream as ask_agent_stream  # noqa: F401
@@ -68,7 +69,7 @@ from .ask.telemetry import feedback  # noqa: F401
 from .ask.views import _streaming_ask, a2ui_ask  # noqa: F401
 from .conversations import replay_turns  # noqa: F401
 from .fixtures import SLASH_COMMANDS
-from .models import DemoPatient, DemoQuota, Profile
+from .models import Conversation, DemoPatient, DemoQuota, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -106,10 +107,17 @@ def a2ui_console(request):
         if hadm_id and hadm_id > 0:
             initial_patient = DemoPatient.objects.filter(pk=hadm_id).first()
 
+    profile = Profile.for_user(request.user)
+    show_guide_callout = (
+        not profile.guide_onboarding_dismissed
+        and not Conversation.objects.filter(user=request.user).exists()
+    )
+
     return render(request, 'demo/a2ui_console.html', {
         # Who the shell is showing. `Profile` is where a social sign-in will
         # write a name and a picture; today it falls back to the account's own.
-        'profile': Profile.for_user(request.user),
+        'profile': profile,
+        'show_guide_callout': show_guide_callout,
         'remaining': DemoQuota.remaining(request.user),
         'initial_patient': initial_patient,
         # What the composer's `/` menu offers, from the one list in `fixtures.py`
@@ -128,3 +136,14 @@ def a2ui_console(request):
         # been told how long it lasts reads as data loss, not as retention.
         'retention_days': settings.DEMO_CONVERSATION_TTL_HOURS // 24,
     })
+
+
+@require_POST
+@login_required
+def dismiss_guide_onboarding(request):
+    """Persist dismissal of the first-visit User Guide callout for this account."""
+    profile = Profile.for_user(request.user)
+    if not profile.guide_onboarding_dismissed:
+        profile.guide_onboarding_dismissed = True
+        profile.save(update_fields=['guide_onboarding_dismissed'])
+    return HttpResponse(status=204)

@@ -62,6 +62,60 @@
     wire(pair[0], pair[1]);
   });
 
+  function readCsrfToken() {
+    var input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (input && input.value) return input.value;
+    var parts = document.cookie ? document.cookie.split(';') : [];
+    for (var i = 0; i < parts.length; i += 1) {
+      var part = parts[i].trim();
+      if (part.indexOf('csrftoken=') === 0) {
+        return decodeURIComponent(part.slice('csrftoken='.length));
+      }
+    }
+    return '';
+  }
+
+  function wireGuideCallout() {
+    var callout = document.getElementById('cp-guide-callout');
+    if (!callout) return;
+
+    var dismissUrl = callout.getAttribute('data-dismiss-url');
+    var dismissBtn = document.getElementById('cp-guide-callout-dismiss');
+    var continueLink = document.getElementById('cp-guide-callout-continue');
+    var menuBtn = document.getElementById('cp-menu-btn');
+    var dismissed = false;
+
+    function dismiss() {
+      callout.hidden = true;
+      if (dismissed) return;
+      dismissed = true;
+      if (dismissUrl && typeof fetch === 'function') {
+        var headers = {};
+        var token = readCsrfToken();
+        if (token) headers['X-CSRFToken'] = token;
+        void fetch(dismissUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: headers,
+        }).catch(function () {});
+      }
+    }
+
+    if (dismissBtn) dismissBtn.addEventListener('click', dismiss);
+    if (continueLink) continueLink.addEventListener('click', dismiss);
+    if (menuBtn) {
+      menuBtn.addEventListener('click', function () {
+        if (!callout.hidden) dismiss();
+      });
+    }
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !callout.hidden) dismiss();
+    });
+  }
+
+  wireGuideCallout();
+
   var askForm = document.getElementById('cp-ask');
   if (askForm && askForm.getAttribute('data-submit') !== 'live') {
     // Only a composer with nowhere to send cancels its submit. A composer that
