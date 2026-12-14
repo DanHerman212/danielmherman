@@ -8,6 +8,8 @@ env/
 venv/
 .env
 .venv/
+.vscode/
+.sonarlint/
 .github/modernize/
 .github/copilot-instructions.md
 _archive/
@@ -46,10 +48,8 @@ static/spikes/
 # Clean context archives (generated for review, never committed)
 *-clean.zip
 
-# Personal media — kept locally, never published. front-door.png is referenced
-# by docs/copilot/README.md and stays tracked.
-/images/*
-!/images/front-door.png
+# Personal media — kept locally, never published.
+/images/
 
 # Local scratch notes: session logs, rejected drafts, agendas.
 .notes/
