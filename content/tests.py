@@ -780,6 +780,37 @@ class ArchitectureHubOverhaulTests(TestCase):
         self.assertEqual(len(hub_payload['layers']), 12)
         self.assertEqual(len(hub_payload['traceSteps']), 8)
 
+    def test_flagship_project_renders_eval_matrix_and_rubric_results(self):
+        Project.objects.create(
+            title='Enterprise Clinical Copilot',
+            slug='enterprise-clinical-copilot',
+            description='ECC',
+            content='<h2>Overview</h2><p>x</p>',
+            drilldown=True,
+            is_active=True,
+        )
+
+        resp = self.client.get('/projects/enterprise-clinical-copilot/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+
+        self.assertIn('id="evaluation-results"', html)
+        for token in (
+            '95.7%',
+            '67 / 70',
+            '0 / 210',
+            '2.99 / 3.00',
+            '2.82 / 3.00',
+            'D5 &middot; 14/14',
+            'https://github.com/DanHerman212/enterprise_clinical_copilot/blob/main/docs/EVALUATION.md',
+            'https://github.com/DanHerman212/enterprise_clinical_copilot/blob/main/evaluation/rubric.md',
+        ):
+            self.assertIn(token, html)
+
+        eval_section = html.split('id="evaluation-results"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('rel="noopener"', eval_section)
+        self.assertNotIn('style=', eval_section)
+
 
 
 
