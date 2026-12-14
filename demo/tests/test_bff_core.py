@@ -21,11 +21,11 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .agent_client import AgentError, AgentRefused
-from .conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
-from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING, SLASH_COMMANDS
-from .models import Conversation, DemoPatient, DemoQuota, Turn
-from .provisioning import (
+from demo.agent_client import AgentError, AgentRefused
+from demo.conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
+from demo.fixtures import AGENT_IMPORTABLE, AGENT_MISSING, SLASH_COMMANDS
+from demo.models import Conversation, DemoPatient, DemoQuota, Turn
+from demo.provisioning import (
     active_demo_account_count,
     can_provision_new_account,
     provision_demo_quota,

@@ -25,10 +25,10 @@ from django.test import SimpleTestCase
 
 # The sibling repository, when it is checked out beside this one. CI mounts one
 # repository at a time, so the read is guarded rather than assumed.
-SIBLING = Path(__file__).resolve().parents[2] / 'enterprise_clinical_copilot'
+SIBLING = Path(__file__).resolve().parents[3] / 'enterprise_clinical_copilot'
 AGENT_SERVED = SIBLING / 'services' / 'agent' / 'ingress' / 'contracts.py'
 
-SEED = Path(__file__).resolve().parent / 'data' / 'demo_cohort.json'
+SEED = Path(__file__).resolve().parents[1] / 'data' / 'demo_cohort.json'
 
 HAS_SIBLING = AGENT_SERVED.exists()
 NO_SIBLING = 'the agent repository is not checked out beside this one'

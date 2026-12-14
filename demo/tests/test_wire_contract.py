@@ -26,14 +26,14 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from .conversations import (
+from demo.conversations import (
     MAX_REPLAYED_TOOL_CALLS,
     MAX_REPLAYED_TURNS,
     MAX_TURN_ANSWER_CHARS,
 )
-from .fixtures import CHIP_NAMES
-from .models import DemoPatient
-from .views import (
+from demo.fixtures import CHIP_NAMES
+from demo.models import DemoPatient
+from demo.views import (
     APPROVED_REQUEST_FIELDS,
     CORE_TOOLS,
     MAX_QUESTION_CHARS,
@@ -44,7 +44,7 @@ from .views import (
 
 # The sibling repository, when it is checked out beside this one. CI mounts one
 # repository at a time, so every read of it is guarded rather than assumed.
-SIBLING = Path(__file__).resolve().parents[2] / 'enterprise_clinical_copilot'
+SIBLING = Path(__file__).resolve().parents[3] / 'enterprise_clinical_copilot'
 AGENT_CONTRACTS = SIBLING / 'services' / 'agent' / 'ingress' / 'contracts.py'
 AGENT_HTTP = SIBLING / 'services' / 'agent' / 'ingress' / 'http.py'
 AGENT_QUESTIONS = SIBLING / 'services' / 'agent' / 'routing' / 'routing.py'

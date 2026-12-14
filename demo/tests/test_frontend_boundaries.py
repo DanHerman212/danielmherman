@@ -27,8 +27,8 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-STATIC_JS = Path(__file__).resolve().parents[1] / 'static' / 'js'
-TEMPLATE = Path(__file__).resolve().parent / 'templates' / 'demo' / 'a2ui_console.html'
+STATIC_JS = Path(__file__).resolve().parents[2] / 'static' / 'js'
+TEMPLATE = Path(__file__).resolve().parents[1] / 'templates' / 'demo' / 'a2ui_console.html'
 
 CANVAS = (STATIC_JS / 'copilot_canvas.js').read_text(encoding='utf-8')
 CLIPBOARD = (STATIC_JS / 'copilot_clipboard.js').read_text(encoding='utf-8')

@@ -26,7 +26,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 APPS = ('danielmherman', 'content', 'demo')
 EXCLUDED_DIRS = frozenset({'__pycache__', '.venv', 'staticfiles', 'node_modules'})
 
@@ -74,9 +74,7 @@ SUBPROCESS_ALLOWLIST = frozenset({
 })
 
 #: Standalone CLI / non-request files excluded from request-handler subprocess bans.
-NON_REQUEST_EXCLUSIONS = frozenset({
-    'demo/verify_live_citations.py',
-})
+NON_REQUEST_EXCLUSIONS: frozenset[str] = frozenset()
 
 
 def _iter_app_files(
@@ -94,7 +92,7 @@ def _iter_app_files(
         rel_parts = path.relative_to(REPO_ROOT).parts
         if any(part in EXCLUDED_DIRS for part in rel_parts):
             continue
-        if not include_tests and (path.name.startswith('test_') or path.name == 'tests.py'):
+        if not include_tests and ('tests' in rel_parts or path.name.startswith('test_') or path.name == 'tests.py'):
             continue
         if not include_migrations and 'migrations' in rel_parts:
             continue

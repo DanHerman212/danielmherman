@@ -22,7 +22,7 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 STATIC_JS = ROOT / 'static' / 'js'
 CANVAS = (STATIC_JS / 'copilot_canvas.js').read_text(encoding='utf-8')
 ANSWER = (STATIC_JS / 'copilot_answer.js').read_text(encoding='utf-8')

@@ -39,9 +39,9 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
-from .agent_contract import AgentSuccess
-from .conversations import record_answer, turn_payloads
-from .models import Conversation, DemoPatient, Turn
+from demo.agent_contract import AgentSuccess
+from demo.conversations import record_answer, turn_payloads
+from demo.models import Conversation, DemoPatient, Turn
 
 # --------------------------------------------------------------------------- #
 # The contract, stated once
@@ -101,7 +101,7 @@ RESTORED_TURN_KEYS = frozenset({
     'flags', 'steps', 'ordinal', 'turn_id',
 })
 
-DEMO = Path(__file__).resolve().parent
+DEMO = Path(__file__).resolve().parents[1]
 STATIC_JS = DEMO.parent / 'static' / 'js'
 
 

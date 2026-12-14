@@ -21,9 +21,9 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
-from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
-from .models import Conversation, DemoPatient, Turn
+from demo.conversations import MAX_REPLAYED_TURNS, replay_turns, turn_payloads
+from demo.fixtures import AGENT_IMPORTABLE, AGENT_MISSING
+from demo.models import Conversation, DemoPatient, Turn
 
 AGENT_REPLY = {
     'question': 'Assess the 30-day readmission risk for admission 90000009.',
@@ -240,7 +240,7 @@ class TurnStoreTests(_AskTestCase):
 
     @patch('demo.views.ask_agent', return_value=dict(AGENT_REPLY))
     def test_a_failed_turn_leaves_no_half_of_itself_behind(self, _mocked):
-        from .agent_client import AgentError
+        from demo.agent_client import AgentError
 
         with patch('demo.views.ask_agent',
                    side_effect=AgentError('agent refused', spent=True)):

@@ -20,13 +20,13 @@ from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .agent_contract import AgentResponseError, validate_agent_response
-from .conversations import record_answer, turn_payloads
-from .fixtures import AGENT_IMPORTABLE, AGENT_MISSING
-from .models import Conversation, DemoPatient
+from demo.agent_contract import AgentResponseError, validate_agent_response
+from demo.conversations import record_answer, turn_payloads
+from demo.fixtures import AGENT_IMPORTABLE, AGENT_MISSING
+from demo.models import Conversation, DemoPatient
 
-STATIC = Path(__file__).resolve().parents[1] / 'static' / 'js'
-TEMPLATES = Path(__file__).resolve().parent / 'templates' / 'demo'
+STATIC = Path(__file__).resolve().parents[2] / 'static' / 'js'
+TEMPLATES = Path(__file__).resolve().parents[1] / 'templates' / 'demo'
 
 
 def _answer(**overrides):
