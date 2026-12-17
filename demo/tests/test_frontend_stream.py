@@ -195,12 +195,12 @@ class IslandWiringTests(SimpleTestCase):
         self.assertIn("a2ui_clinical.js' %}?v=23", CONSOLE)
         self.assertIn("copilot_answer.js' %}?v=4", CONSOLE)
         self.assertIn("copilot_ask.js' %}?v=4", CONSOLE)
-        self.assertIn("copilot_canvas.js' %}?v=44", CONSOLE)
+        self.assertIn("copilot_canvas.js' %}?v=45", CONSOLE)
         self.assertIn("copilot_threads.js' %}?v=3", CONSOLE)
         # The drawer's own script and the stylesheet it draws against changed with it.
         self.assertIn("copilot_shell.js' %}?v=3", CONSOLE)
         self.assertIn("copilot_turn_facts.js' %}?v=2", CONSOLE)
-        self.assertIn("demo_shell.css' %}?v=41", BASE)
+        self.assertIn("demo_shell.css' %}?v=42", BASE)
 
     def test_a_follow_up_chip_declares_what_it_is(self):
         """The chip was generated from a tool result this conversation holds. The agent

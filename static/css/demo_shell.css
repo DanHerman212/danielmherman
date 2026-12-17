@@ -424,6 +424,63 @@ button.cp-menu-item {
      space above the first heading belongs to the heading. */
   padding: 0 32px;
 }
+/* Empty-canvas quick-start hint for new accounts (persists until first turn). */
+.cp-empty-hint {
+  flex: 1 1 auto; min-height: 0; display: flex;
+  align-items: center; justify-content: center;
+  padding: 24px 32px; overflow-y: auto;
+}
+.cp-empty-hint[hidden] { display: none; }
+.cp-empty-hint:not([hidden]) + .cp-feed:empty { display: none; }
+.cp-empty-hint-card {
+  width: 100%; max-width: 540px; padding: 22px 24px;
+  background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+  color: #334155;
+}
+.cp-empty-hint-eyebrow {
+  margin: 0 0 14px; font-size: 0.7rem; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase; color: #64748b;
+}
+.cp-empty-hint-steps {
+  list-style: none; margin: 0 0 16px; padding: 0;
+  display: flex; flex-direction: column; gap: 10px;
+  font-size: 0.88rem; line-height: 1.5;
+}
+.cp-empty-hint-steps li {
+  display: flex; align-items: flex-start; gap: 10px;
+}
+.cp-empty-hint-step-num {
+  flex: none; width: 22px; height: 22px; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: #fff; border: 1px solid #cbd5e1;
+  color: #0f172a; font-size: 0.75rem; font-weight: 600;
+}
+.cp-hint-token {
+  display: inline-block; padding: 1px 6px; border-radius: 5px;
+  background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.82rem; font-weight: 600;
+}
+.cp-empty-hint-commands {
+  margin: 0; padding: 14px 0 0; border-top: 1px solid #e2e8f0;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.cp-empty-hint-cmd {
+  display: grid; grid-template-columns: minmax(136px, auto) 1fr;
+  gap: 12px; align-items: baseline; font-size: 0.83rem;
+}
+.cp-empty-hint-cmd dt { margin: 0; }
+.cp-empty-hint-cmd dt code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600; color: #1d4ed8;
+}
+.cp-hint-arg {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #64748b; font-weight: 400;
+}
+.cp-empty-hint-cmd dd {
+  margin: 0; color: #475569; line-height: 1.45;
+}
 .cp-ask { flex: 0 0 auto; }
 
 /* The context bar: what the thread is about, and how long it will be kept. */
@@ -1090,6 +1147,9 @@ button.cp-menu-item {
   .cp-app.is-drawer-open .cp-scrim { display: block; }
 
   .cp-feed { padding: 0 16px; }
+  .cp-empty-hint { padding: 16px; }
+  .cp-empty-hint-card { padding: 16px 18px; }
+  .cp-empty-hint-cmd { grid-template-columns: 1fr; gap: 2px; }
   .cp-turn-head { margin: 0 -16px; padding: 14px 16px 10px; }
   .cp-context { padding: 10px 16px; }
   .cp-app-main .cp-ask { margin-bottom: 14px; }
@@ -1140,7 +1200,8 @@ button.cp-menu-item {
   .cp-icon-btn,
   .cp-btn,
   .cp-menu,
-  .cp-guide-callout {
+  .cp-guide-callout,
+  .cp-empty-hint {
     display: none !important;
   }
 
