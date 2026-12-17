@@ -7,16 +7,22 @@
       "company": "Data Science Consulting, LLC",
       "location": "New York, NY",
       "bullets": [
-        "AI system architecture spanning stateless agent orchestration, typed MCP tool boundaries, grounded RAG retrieval, deterministic safety checks, and cloud tracing.",
-        "ML system design covering feature engineering, gated training pipelines, and scalable Vertex AI inference with TreeSHAP explanations.",
-        "Industry breadth across healthcare, fintech, urban transit, ecommerce, cybersecurity, and B2B software sales and marketing."
+        "Architected the Enterprise Clinical Copilot across 12 layers on Google Cloud, uniting stateless LangGraph orchestration, typed FastMCP contracts, Vertex AI ScaNN retrieval (99.2% recall@10), and a Global Cloud CDN / Cloud Armor edge.",
+        "Built gated XGBoost readmission pipelines (0.328 AUCPR vs. 0.251 HOSPITAL baseline, +0.077 lift, 0.736 AUROC, 0.112 Brier) deployed via Vertex AI Custom Prediction Routines with exact TreeSHAP explanations.",
+        "Achieved a 95.7% Tier 2 evaluation pass rate (67/70 scenarios, 210 turns) and 96.7% on blind holdout (29/30 scenarios across 10 unseen patients) with 0/210 clinical safety failures."
       ]
+    },
+    {
+      "track": "transition",
+      "period": "2023 - March 2024",
+      "role": "ML & AI Engineering Transition",
+      "description": "Committed full-time to data science, machine learning, and AI systems engineering ahead of consulting work."
     },
     {
       "track": "transition",
       "period": "November 2019 - October 2022",
       "role": "Caregiving Career Break",
-      "description": "Took a career break during the pandemic to raise my newborn daughter. Evaluated long term career paths and committed by mid-2023 to dedicated data science, machine learning, and AI engineering."
+      "description": "Took a career break during the pandemic to raise a newborn daughter."
     },
     {
       "track": "sales_gtm",
@@ -27,245 +33,247 @@
       "bullets": [
         "Built and executed go-to-market strategy for new customer acquisition across the Tier 1 and Tier 2 banking segment.",
         "Developed $25M total contract value (TCV) new business pipeline.",
-        "Built and executed account based marketing strategy."
+        "Built and executed an account-based marketing strategy."
       ]
     },
     {
       "track": "sales_gtm",
-      "period": "December 2014 - January 2016",
+      "period": "November 2014 - January 2016",
       "role": "Enterprise Account Executive",
       "company": "Backbase (Fintech)",
       "location": "New York, NY",
       "bullets": [
-        "Closed 2 Tier 2 bank launch customers, including KeyBank and Goldman Sachs.",
+        "Closed 2 major U.S. banking launch customers (KeyBank and Goldman Sachs).",
         "Delivered $4.5M in new business revenue in the first 15 months."
       ]
     },
     {
       "track": "sales_gtm",
-      "period": "December 2006 - October 2011",
+      "period": "December 2006 - March 2012",
       "role": "Enterprise Account Executive",
       "company": "Melbourne IT Group (Cybersecurity)",
       "location": "New York, NY",
       "bullets": [
-        "Global sales leader, 2011 to 2012.",
-        "Delivered $26M in new enterprise business over a 6 year tenure."
+        "Global Sales Leader (2011 - Q1 2012).",
+        "Delivered $26M in new enterprise business over a 5+ year tenure."
       ]
     }
   ],
   "domains": {
     "complete": {
       "domain_key": "complete",
-      "summary_lead": "Career spanning three calendar decades (2006 to Present) that unites regulated enterprise software revenue leadership ($26M closed at Melbourne IT Group, $4.5M at Backbase, and $25M TCV pipeline at Intellect Design) with production machine learning and AI systems engineering.",
-      "summary_support": "After nearly two decades of regulated enterprise B2B software sales leadership across cybersecurity and Tier 1 and Tier 2 banking, took a deliberate pandemic caregiving break (November 2019 to October 2022) to raise his newborn daughter before transitioning into ML and AI engineering and building the Enterprise Clinical Copilot across 12 layers on Google Cloud.",
-      "snapshot_title": "Career Snapshot (2006 to Present)",
+      "summary_lead": "20+ year career beginning in 1999 that unites regulated enterprise software sales leadership ($26M closed at Melbourne IT Group, $4.5M at Backbase, and $25M TCV pipeline at Intellect Design) with production ML and AI systems engineering.",
+      "summary_support": "Transitioned from two decades of enterprise technology and sales leadership (1999 - 2019, including cybersecurity and enterprise banking) into full-stack ML and AI engineering, serving as solo architect of the 12-layer Enterprise Clinical Copilot on Google Cloud.",
+      "snapshot_title": "Career Snapshot (1999 to Present)",
       "snapshot_items": [
         {
           "label": "Enterprise Revenue & Pipeline",
           "value": "$26M closed (Melbourne IT Group), $4.5M closed (Backbase), $25M TCV pipeline (Intellect Design)"
         },
         {
-          "label": "Production AI Architecture",
-          "value": "Enterprise Clinical Copilot (12 layers on Google Cloud, solo architect)"
+          "label": "Production AI & ML Benchmarks",
+          "value": "95.7% Tier 2 eval (0/210 safety failures), 0.328 AUCPR vs. 0.251 HOSPITAL baseline, 99.2% RAG recall@10"
         },
         {
-          "label": "Career Arc (2006 to Present)",
-          "value": "Global sales leader (2011 to 2012), caregiving break (2019 to 2022), ML Engineer since Apr 2024"
+          "label": "Career Arc (1999 to Present)",
+          "value": "Enterprise sales (1999 - Oct 2019; Global Sales Leader 2011 - Q1 2012); ML & AI transition (2023 - Mar 2024); ML Engineer, Data Science Consulting, LLC (Apr 2024 - Present)"
         }
       ],
       "capabilities": [
         {
           "title": "End-to-End AI & ML System Architecture",
-          "principle": "Architects stateless orchestration, deterministic citation verification after generation, and training pipelines split by patient with automated quality gates so clinical scores and grounded answers resist drift and hallucination.",
+          "principle": "Architect stateless orchestration, deterministic post-generation citation verification, and patient-split ML pipelines with automated quality gates so clinical scores and grounded answers resist drift and hallucination.",
           "applied_in": "Healthcare AI on GCP: LangGraph, FastMCP, XGBoost, Vertex AI, BigQuery"
         },
         {
           "title": "Regulated Enterprise Go-to-Market Leadership",
-          "principle": "Solves enterprise market entry in regulated industries by building targeted account acquisition programs, aligning technical capabilities with buyer risk constraints, and driving deals from initial pipeline to contract close.",
+          "principle": "Solve enterprise market entry in regulated industries by building targeted account acquisition programs, aligning technical capabilities with buyer risk constraints, and driving deals from initial pipeline to signature.",
           "applied_in": "Cybersecurity and enterprise banking: Melbourne IT Group, Backbase, Intellect Design"
         },
         {
           "title": "Business-to-Architecture Translation",
-          "principle": "Translates operational and regulatory requirements into clear system boundaries, converting domain workflows into typed tool contracts, calibrated decision thresholds, strict access controls, and grouped clinical explanations.",
-          "applied_in": "TreeSHAP clinical groups, FastMCP contracts, OIDC BFF, enterprise fintech deals"
+          "principle": "Translate operational and regulatory requirements into clear system boundaries, converting domain workflows into typed tool contracts, calibrated thresholds, strict access controls, and grouped clinical explanations.",
+          "applied_in": "TreeSHAP clinical groups, FastMCP contracts, OIDC auth, enterprise fintech deals"
         },
         {
           "title": "High-Integrity Technical & Commercial Leadership",
-          "principle": "Builds durable trust in regulated markets through intellectual honesty and collaborative teamwork, enforcing strict baseline quality gates in engineering and candid qualification across enterprise deals.",
-          "applied_in": "Automated ML gates, evaluation harnesses, Global sales leader (2011 to 2012)"
+          "principle": "Build durable trust in regulated markets through intellectual honesty and direct accountability, enforcing automated release gates in engineering and disciplined qualification across complex enterprise deals.",
+          "applied_in": "Automated ML gates, two-tier eval harnesses, Global Sales Leader (2011 - Q1 2012)"
         }
       ],
       "proof_heading": "Verified Proof Across Production AI & Enterprise Sales",
       "proof_cards": [
         {
           "title": "Enterprise Clinical Copilot",
-          "subtitle": "Machine Learning Engineer & Solo Architect | Data Science Consulting, LLC | April 2024 to Present",
-          "metric_badge": "12 Layers on Google Cloud",
+          "subtitle": "Machine Learning Engineer & Solo Architect | Data Science Consulting, LLC | April 2024 - Present",
+          "metric_badge": "95.7% Eval | 0.328 AUCPR",
           "details_paragraphs": [
-            "Solo architect of the Enterprise Clinical Copilot, a clinical decision support and readmission risk platform spanning 12 layers on Google Cloud. Built a stateless Starlette and LangGraph orchestrator featuring deterministic slash command fast paths, a capped ReAct tool loop, typed FastMCP contracts, delimited tool isolation, citation checks and factual guardrails after model generation, a two tier evaluation harness (deterministic checks plus an isolated LLM judge), Cloud SQL structural memory scoped to each hospital admission, and zero PII Cloud Logging paired with Langfuse v4 tracing.",
-            "Engineered a custom XGBoost classifier predicting unplanned hospital readmission within 30 days on MIMIC-IV cohorts using splits disjoint by patient and four automated pipeline quality gates (feature drift at or below 20%, at least +0.01 AUCPR over the HOSPITAL baseline, validation to test drop at or below 0.02, and a fairness and explainability audit), deploying a Custom Prediction Routine container on Vertex AI for calibrated scoring (0.11 threshold) with exact TreeSHAP explanations aggregated into clinical parent groups. Completed the stack with BigQuery and Dataform feature tables, ScaNN Tree-AH vector search over clinical note chunks, PubMed E-utilities retrieval, and a Django Backend for Frontend on Cloud Run with quotas, OIDC authentication, and live Server-Sent Events streaming via Terraform and Cloud Build CI/CD."
+            "Solely architected a clinical decision support and 30-day readmission risk platform spanning 12 layers on Google Cloud. Built a stateless Starlette and LangGraph orchestrator with slash-command fast paths, a capped ReAct tool loop, typed FastMCP contracts, and delimited tool isolation.",
+            "Enforced post-generation citation checks and factual guardrails, achieving 95.7% (67/70 scenarios) on the Tier 2 multi-turn evaluation harness and 96.7% (29/30) on blind holdout with 0/210 clinical safety failures. Admission-scoped Cloud SQL memory and zero-PII Cloud Logging plus Langfuse v4 tracing keep workers stateless and auditable.",
+            "Engineered a patient-split XGBoost model on MIMIC-IV cohorts clearing four automated pipeline gates and reaching 0.328 AUCPR vs. 0.251 HOSPITAL (+0.077 lift, 0.736 AUROC, 0.112 Brier). Deployed via Vertex AI Custom Prediction Routines at a calibrated 0.11 threshold with TreeSHAP clinical parent explanations.",
+            "Paired BigQuery and Dataform feature tables with Vertex AI ScaNN Tree-AH vector search (99.2% recall@10, 0.000 empty rate) and PubMed retrieval. Served live streaming responses through a Cloud Run Django backend with OAuth/OIDC sign-in, atomic quotas, Global Load Balancer, Cloud CDN, Cloud Armor, Terraform, and Cloud Build CI/CD."
           ]
         },
         {
           "title": "Tier 1 and Tier 2 Banking Market Entry",
-          "subtitle": "Backbase (Dec 2014 to Jan 2016) & Intellect Design (Aug 2017 to Oct 2019) | New York, NY",
+          "subtitle": "Backbase (Nov 2014 - Jan 2016) & Intellect Design (Aug 2017 - Oct 2019) | New York, NY",
           "metric_badge": "$4.5M Revenue + $25M Pipeline",
           "details_paragraphs": [
-            "At Backbase (December 2014 to January 2016), led enterprise banking acquisition as Enterprise Account Executive in New York, NY. Secured 2 Tier 2 bank launch customers, including KeyBank and Goldman Sachs, delivering $4.5M in new business revenue during the first 15 months.",
-            "At Intellect Design (August 2017 to October 2019), served as Strategic Account Executive focused on breaking into Tier 1 and Tier 2 banks. Designed and executed the new customer acquisition strategy alongside an account based marketing program across the Tier 1 and Tier 2 banking segment, developing a $25M total contract value (TCV) new business pipeline."
+            "At Backbase (November 2014 - January 2016), led enterprise banking acquisition from New York, NY. Closed 2 major U.S. banking launch customers (KeyBank and Goldman Sachs), delivering $4.5M in new business revenue in the first 15 months.",
+            "At Intellect Design (August 2017 - October 2019), built and executed the go-to-market and account-based marketing strategy across Tier 1 and Tier 2 banking, developing a $25M total contract value (TCV) new business pipeline."
           ]
         },
         {
           "title": "Sustained Global Cybersecurity Growth",
-          "subtitle": "Enterprise Account Executive | Melbourne IT Group (Dec 2006 to Oct 2011) | New York, NY",
+          "subtitle": "Enterprise Account Executive | Melbourne IT Group (Dec 2006 - Mar 2012) | New York, NY",
           "metric_badge": "$26M Closed | Global Sales Leader",
           "details_paragraphs": [
-            "Delivered $26M in new enterprise business over a 6 year tenure at Melbourne IT Group in New York, NY, driving sustained enterprise B2B software growth in the cybersecurity sector.",
-            "Served as Enterprise Account Executive (December 2006 to October 2011) and Global sales leader (2011 to 2012) across this 6 year tenure at Melbourne IT Group, prior to a deliberate pandemic caregiving break (November 2019 to October 2022) to raise his newborn daughter and a full transition into ML and AI engineering."
+            "Drove new enterprise cybersecurity software growth in New York across a 5+ year tenure (December 2006 - March 2012), delivering $26M in new enterprise business.",
+            "Earned Global Sales Leader recognition across 2011 and Q1 2012 by closing multi-year enterprise security agreements and expanding strategic accounts."
           ]
         }
       ]
     },
     "ml_ai_swe": {
       "domain_key": "ml_ai_swe",
-      "summary_lead": "Dan designs and builds production machine learning and AI systems in code, spanning bounded agent runtimes, calibrated clinical models with TreeSHAP explainability, grounded hybrid retrieval, and stateless cloud services. As solo architect of the Enterprise Clinical Copilot on Google Cloud, he enforces automated quality gates, deterministic runtime guardrails, and reproducible infrastructure across every layer.",
-      "summary_support": "From 2006 to 2019, Dan worked in regulated enterprise software sales leadership across fintech and cybersecurity before taking a caregiving break from November 2019 to October 2022 to raise his newborn daughter. He committed by mid-2023 to dedicated data science, machine learning, and AI engineering, and has been a Machine Learning Engineer at Data Science Consulting, LLC since April 2024. That background shapes how he scopes ambiguous technical problems pragmatically, evaluates tradeoffs with intellectual honesty, and builds systems suited to strict operational constraints.",
+      "summary_lead": "Full-stack Machine Learning and AI Engineer designing bounded agent runtimes, calibrated clinical risk models with TreeSHAP explainability, grounded hybrid retrieval, and stateless cloud services in production.",
+      "summary_support": "Brought 20 years of enterprise technology experience (1999 - 2019) into dedicated ML engineering in 2023 and client delivery since April 2024. As solo architect of the 12-layer Enterprise Clinical Copilot on Google Cloud, designed and enforced automated release gates, deterministic safety guardrails, and reproducible infrastructure across every layer.",
       "snapshot_title": "Engineering Snapshot",
       "snapshot_items": [
         {
-          "label": "Agent Architecture",
-          "value": "Stateless LangGraph, FastMCP, capped ReAct loop, Cloud SQL"
+          "label": "Agent & Eval Harness",
+          "value": "95.7% Tier 2 eval (96.7% holdout, 0/210 safety failures), LangGraph, FastMCP, Cloud SQL"
         },
         {
-          "label": "ML Pipeline Rigor",
-          "value": "XGBoost on Vertex AI, TreeSHAP, 4 automated release gates"
+          "label": "ML & Retrieval Gates",
+          "value": "XGBoost on Vertex AI (0.328 AUCPR vs. 0.251 HOSPITAL), TreeSHAP, ScaNN 99.2% recall@10"
         },
         {
-          "label": "Data, Web & Cloud",
-          "value": "Python, SQL, BigQuery, ScaNN, Django SSE, Cloud Run, Terraform"
+          "label": "Edge, Web & Cloud",
+          "value": "Python, SQL, BigQuery, Dataform, Django SSE, Cloud Run, ALB/CDN/Armor, Terraform"
         }
       ],
       "capabilities": [
         {
           "title": "Bounded Agent Systems & Safety Architecture",
-          "principle": "Prevents runaway reasoning and unsupported claims by engineering deterministic routing, capped tool execution, typed tool contracts, delimited boundaries, and runtime citation checks before responses reach users.",
-          "applied_in": "Starlette, LangGraph, FastMCP, Cloud SQL, Langfuse v4 in clinical AI"
+          "principle": "Prevent runaway reasoning and unsupported claims by engineering deterministic routing, capped tool execution, typed contracts, delimited isolation, and post-generation citation checks before answers reach users.",
+          "applied_in": "Starlette, LangGraph, FastMCP, Cloud SQL, Langfuse v4 (95.7% Tier 2 pass rate)"
         },
         {
           "title": "Predictive Modeling, Calibration & Explainability",
-          "principle": "Prevents data leakage, silent drift, and opaque predictions by splitting cohorts by patient, gating releases on drift, baseline, and fairness checks, calibrating thresholds, and grouping feature attributions.",
-          "applied_in": "XGBoost, TreeSHAP, Vertex AI on MIMIC-IV; PyTorch and TensorFlow modeling"
+          "principle": "Prevent data leakage, silent drift, and opaque predictions by splitting cohorts by patient, gating releases on drift, baseline, and fairness checks, calibrating thresholds, and grouping TreeSHAP attributions.",
+          "applied_in": "XGBoost, TreeSHAP, Vertex AI Custom Prediction Routines (0.328 AUCPR vs. 0.251 HOSPITAL, 0.736 AUROC)"
         },
         {
           "title": "Grounded Retrieval & Data Pipeline Engineering",
-          "principle": "Converts fragmented source records into grounded context by building reproducible batch and stream ETL pipelines, structured feature tables, and hybrid vector plus literature retrieval.",
-          "applied_in": "SQL, BigQuery, Dataform, ScaNN Tree-AH, PubMed E-utilities in healthcare"
+          "principle": "Convert fragmented clinical notes into grounded context through reproducible batch ETL, structured Dataform feature tables, and hybrid vector plus literature retrieval.",
+          "applied_in": "SQL, BigQuery, Dataform, Vertex AI ScaNN Tree-AH (99.2% recall@10), PubMed E-utilities"
         },
         {
-          "title": "Stateless Web & Production Cloud Systems",
-          "principle": "Keeps AI services responsive and auditable by engineering stateless backends with identity verification, usage quotas, live streaming, declarative infrastructure, automated builds, and tracing free of PII.",
-          "applied_in": "Django, Cloud Run, OIDC, Terraform, Cloud Build, Cloud Logging, Langfuse v4"
+          "title": "Stateless Web & Production Edge Systems",
+          "principle": "Keep AI applications responsive and auditable via stateless backends with OAuth/OIDC identity verification, atomic quotas, live SSE streaming, Global CDN/Cloud Armor edge protection, and zero-PII telemetry.",
+          "applied_in": "Django, Cloud Run, Global ALB, Cloud CDN, Cloud Armor, Terraform, Cloud Build CI/CD"
         }
       ],
       "proof_heading": "Production Engineering Proof",
       "proof_cards": [
         {
           "title": "Bounded Multi-Agent Runtime & Verification Pipeline",
-          "subtitle": "Enterprise Clinical Copilot at Data Science Consulting, LLC | Machine Learning Engineer | April 2024 to Present",
-          "metric_badge": "Capped ReAct | FastMCP",
+          "subtitle": "Enterprise Clinical Copilot | Machine Learning Engineer | April 2024 - Present",
+          "metric_badge": "95.7% Eval | 0/210 Safety Failures",
           "details_paragraphs": [
-            "Architected a stateless Starlette and LangGraph orchestrator for a clinical decision support platform spanning 12 layers on Google Cloud. Deterministic fast paths resolve slash commands directly, while iterative clinical reasoning executes inside a capped ReAct tool loop governed by typed FastMCP contracts.",
-            "Enforced delimited tool isolation on tool outputs, followed by deterministic citation checks and factual guardrails after model generation. Structural memory scoped to each admission persists in Cloud SQL so orchestrator workers stay stateless."
+            "Architected a stateless Starlette and LangGraph orchestrator across 12 layers on Google Cloud. Deterministic slash-command fast paths resolve direct requests, while multi-step reasoning runs inside a capped ReAct tool loop governed by typed FastMCP contracts.",
+            "Enforced delimited tool isolation, post-generation citation checks, and factual guardrails, passing 95.7% of Tier 2 multi-turn scenarios (67/70, 210 turns) and 96.7% of blind holdout cases (29/30) with 0/210 clinical safety failures."
           ]
         },
         {
           "title": "Gated Readmission Risk Pipeline & TreeSHAP Explainability",
-          "subtitle": "Custom XGBoost & Vertex AI | MIMIC-IV Cohorts",
-          "metric_badge": "+0.01 AUCPR | 4 Gates",
+          "subtitle": "Custom XGBoost & Vertex AI Custom Prediction Routines (CPR) | MIMIC-IV Cohorts",
+          "metric_badge": "0.328 AUCPR (+0.077 Lift) | 4 Gates",
           "details_paragraphs": [
-            "Built a custom XGBoost classifier predicting unplanned hospital readmissions within 30 days on MIMIC-IV cohorts partitioned strictly by patient. Candidate models must clear four automated pipeline gates before promotion: feature drift at or below 20%, at least a +0.01 AUCPR gain over the HOSPITAL baseline, no more than a 0.02 drop between validation and test splits, and a fairness and explainability audit.",
-            "Served the model through a Custom Prediction Routine container on Vertex AI using calibrated scoring at a 0.11 threshold. Every scored prediction returns exact TreeSHAP explanations aggregated into clinical parent groups for transparent model interpretability."
+            "Built a custom XGBoost classifier predicting 30-day unplanned hospital readmission on patient-disjoint MIMIC-IV splits, achieving 0.328 AUCPR vs. 0.251 HOSPITAL (+0.077 lift), 0.736 AUROC, and 0.112 Brier score.",
+            "Required every candidate model to clear four automated gates (feature drift <= 20%, >= +0.01 AUCPR over HOSPITAL, validation-to-test drop <= 0.02, and fairness audit) before serving calibrated scores (0.11 threshold) and grouped TreeSHAP factors via Vertex AI CPR."
           ]
         },
         {
-          "title": "Hybrid Retrieval, Evaluation Harness & Cloud Observability",
-          "subtitle": "BigQuery, ScaNN, Django & Terraform | Google Cloud",
-          "metric_badge": "2 Eval Tiers | Zero PII",
+          "title": "Hybrid Retrieval, Production Edge & Cloud Observability",
+          "subtitle": "BigQuery, ScaNN, Django, Cloud CDN & Terraform | Google Cloud",
+          "metric_badge": "99.2% recall@10 | Global Edge",
           "details_paragraphs": [
-            "Engineered the data and retrieval tier on BigQuery and Dataform feature tables, pairing ScaNN Tree-AH vector search over clinical note chunks with PubMed E-utilities retrieval. Exposed the application through a Django Backend-for-Frontend on Cloud Run enforcing OIDC authentication, request quotas, and live Server-Sent Events streaming.",
-            "Validated system behavior through an evaluation harness with two tiers: deterministic checks and an isolated LLM-as-a-Judge evaluator. Provisioned infrastructure declaratively with Terraform and automated delivery via Cloud Build CI/CD, instrumented with Cloud Logging and Langfuse v4 tracing configured for zero PII."
+            "Engineered BigQuery and Dataform feature tables alongside Vertex AI ScaNN Tree-AH vector search (99.2% recall@10, 0.000 empty rate) and PubMed E-utilities retrieval. Exposed live SSE streaming through a Cloud Run Django BFF enforcing OAuth/OIDC and atomic request quotas.",
+            "Secured public traffic behind a Terraform-managed Global ALB, Cloud CDN, and Cloud Armor WAF, backed by Cloud Build CI/CD, zero-PII Cloud Logging, and isolated meta/muse-spark-1.3 judge runs logged in Langfuse v4."
           ]
         }
       ]
     },
     "sales_gtm": {
       "domain_key": "sales_gtm",
-      "summary_lead": "Enterprise sales and GTM leader across regulated cybersecurity and banking, delivering $26M over a 6 year tenure at Melbourne IT Group and $4.5M in 15 months landing KeyBank and Goldman Sachs at Backbase. Developed $25M in Tier 1 and Tier 2 banking TCV pipeline at Intellect Design through go-to-market and account based marketing strategy.",
-      "summary_support": "Brings intellectual honesty, integrity, and collaborative teamwork across a nearly two-decade career that began in December 2006, moving from regulated enterprise software B2B sales leadership (December 2006 to October 2019) into full-stack Machine Learning and AI systems engineering. After a November 2019 to October 2022 pandemic caregiving break to raise his newborn daughter, he evaluated long-term career paths, committed by mid-2023 to dedicated data science, machine learning, and AI engineering, and has served as Machine Learning Engineer at Data Science Consulting, LLC from April 2024 to Present. Architecting the 12-layer Enterprise Clinical Copilot on Google Cloud strengthens technical pre-sales scoping and executive technical discovery by grounding technical conversations in real data limits, evaluation rigor, and production guardrails.",
+      "summary_lead": "Enterprise software sales and GTM leader across regulated cybersecurity and banking, delivering $26M over a 5+ year tenure at Melbourne IT Group and $4.5M in 15 months landing KeyBank and Goldman Sachs at Backbase.",
+      "summary_support": "Across a 20+ year career beginning in 1999, built new customer acquisition programs in regulated markets—including $25M in Tier 1 and Tier 2 banking TCV pipeline at Intellect Design (2017 - 2019). That commercial background now informs production ML and AI engineering on Google Cloud, grounding pre-sales discovery in real data limits, evaluation rigor, and operational guardrails.",
       "snapshot_title": "Commercial Track Record & Career Arc",
       "snapshot_items": [
         {
           "label": "Closed Enterprise Revenue",
-          "value": "$26M at Melbourne IT Group (Cybersecurity); $4.5M at Backbase (Fintech)"
+          "value": "$26M at Melbourne IT Group (Cybersecurity); $4.5M in 15 months at Backbase (Fintech)"
         },
         {
-          "label": "Banking Pipeline & Market Entry",
-          "value": "$25M TCV pipeline (Intellect Design); $4.5M in 15 months (KeyBank & Goldman Sachs)"
+          "label": "Banking Pipeline & Launch Wins",
+          "value": "$25M TCV pipeline (Intellect Design); KeyBank & Goldman Sachs launch customers (Backbase)"
         },
         {
-          "label": "Career Arc (2006 to Present)",
-          "value": "Enterprise sales (December 2006 to October 2019); caregiving break (November 2019 to October 2022); mid-2023 ML & AI transition; Machine Learning Engineer, Data Science Consulting, LLC (April 2024 to Present)"
+          "label": "Career Arc (1999 to Present)",
+          "value": "Enterprise sales (1999 - Oct 2019; Global Sales Leader 2011 - Q1 2012); ML & AI transition (2023 - Mar 2024); ML Engineer, Data Science Consulting, LLC (Apr 2024 - Present)"
         }
       ],
       "capabilities": [
         {
           "title": "Regulated Enterprise Market Entry",
-          "principle": "Establishing market credibility for enterprise platforms by addressing institutional risk expectations early and converting cautious regulated institutions into flagship launch customers.",
-          "applied_in": "Tier 2 banking market entry at Backbase ($4.5M launch revenue)."
+          "principle": "Establish market credibility for enterprise platforms by addressing institutional risk expectations early and converting cautious regulated institutions into flagship launch customers.",
+          "applied_in": "U.S. banking market entry at Backbase ($4.5M launch revenue in 15 months)"
         },
         {
-          "title": "Account Based Pipeline Strategy",
-          "principle": "Creating predictable pipeline across concentrated enterprise markets by targeting priority accounts, pairing account based marketing with direct go-to-market execution, and focusing on funded buyer priorities.",
-          "applied_in": "Tier 1 and Tier 2 banking acquisition at Intellect Design ($25M TCV pipeline)."
+          "title": "Account-Based Pipeline Strategy",
+          "principle": "Create predictable pipeline across concentrated enterprise markets by targeting priority accounts, pairing account-based marketing with direct execution, and aligning with funded buyer priorities.",
+          "applied_in": "Tier 1 and Tier 2 banking acquisition at Intellect Design ($25M TCV pipeline)"
         },
         {
           "title": "Complex Multi-Stakeholder Deal Execution",
-          "principle": "Driving enterprise deals to signature by aligning executive sponsors, technical evaluators, security, and procurement early so risk and commercial terms resolve before close.",
-          "applied_in": "Enterprise cybersecurity & fintech ($26M at Melbourne IT Group, $4.5M at Backbase)."
+          "principle": "Drive enterprise deals to signature by aligning executive sponsors, technical evaluators, security, and procurement early so risk and commercial terms resolve before close.",
+          "applied_in": "Enterprise cybersecurity & fintech ($26M at Melbourne IT Group, $4.5M at Backbase)"
         },
         {
           "title": "Executive Technical Discovery & Pre-Sales Scoping",
-          "principle": "Connecting business requirements to sound system architecture during discovery by candidly scoping data limits, integration boundaries, evaluation rigor, and production AI guardrails before commitment.",
-          "applied_in": "Cybersecurity, fintech, and healthcare AI (April 2024 to Present)."
+          "principle": "Connect business requirements to sound system architecture during discovery by candidly scoping data limits, integration boundaries, evaluation rigor, and AI guardrails before commitment.",
+          "applied_in": "Cybersecurity, fintech, and healthcare AI (April 2024 - Present)"
         }
       ],
       "proof_heading": "Verified Commercial Outcomes",
       "proof_cards": [
         {
           "title": "Banking Launch Customers at Backbase",
-          "subtitle": "Enterprise Account Executive | Fintech, New York, NY | December 2014 to January 2016",
+          "subtitle": "Enterprise Account Executive | Fintech, New York, NY | November 2014 - January 2016",
           "metric_badge": "$4.5M in 15 Months",
           "details_paragraphs": [
-            "Operated as Enterprise Account Executive for Backbase from New York, NY, closing two Tier 2 bank launch customers, KeyBank and Goldman Sachs.",
-            "Delivered $4.5M in new business revenue in the first 15 months."
+            "Served as Enterprise Account Executive for Backbase in New York, NY, closing 2 major U.S. banking launch customers: KeyBank and Goldman Sachs.",
+            "Delivered $4.5M in new business revenue during the first 15 months."
           ]
         },
         {
-          "title": "Account Based Banking Pipeline Build at Intellect Design",
-          "subtitle": "Strategic Account Executive | Fintech, New York, NY | August 2017 to October 2019",
+          "title": "Account-Based Banking Pipeline Build at Intellect Design",
+          "subtitle": "Strategic Account Executive | Fintech, New York, NY | August 2017 - October 2019",
           "metric_badge": "$25M TCV Pipeline",
           "details_paragraphs": [
             "Built and executed the go-to-market strategy for new customer acquisition from New York across the Tier 1 and Tier 2 banking segment.",
-            "Also built and executed an account based marketing strategy and developed $25M in total contract value (TCV) new business pipeline."
+            "Designed and ran an account-based marketing program that developed a $25M total contract value (TCV) new business pipeline."
           ]
         },
         {
-          "title": "Six Year Enterprise Cybersecurity Growth at Melbourne IT Group",
-          "subtitle": "Enterprise Account Executive | Cybersecurity, New York, NY | December 2006 to October 2011",
+          "title": "Multi-Year Enterprise Cybersecurity Growth at Melbourne IT Group",
+          "subtitle": "Enterprise Account Executive | Cybersecurity, New York, NY | December 2006 - March 2012",
           "metric_badge": "$26M Closed | Global Sales Leader",
           "details_paragraphs": [
-            "Drove new enterprise cybersecurity business from New York across a 6 year tenure at Melbourne IT Group.",
-            "Delivered $26M in new enterprise business over the tenure and was Global Sales Leader for 2011 to 2012."
+            "Drove new enterprise cybersecurity software acquisition in New York across a 5+ year tenure (December 2006 - March 2012), delivering $26M in new enterprise business.",
+            "Earned Global Sales Leader recognition for 2011 and Q1 2012 while expanding strategic enterprise accounts."
           ]
         }
       ]

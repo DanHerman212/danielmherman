@@ -709,7 +709,7 @@ class CdnCacheControlTests(TestCase):
 
 
 class ResumeDataIntegrityTests(TestCase):
-    """Track 1C: experience figures preserved and uncombined ($30.5M removed)."""
+    """Track 1C + Resume overhaul: accurate dates, implied 1st-person POV, shipped metrics, and print layout."""
 
     def test_experience_dollar_figures_and_no_combined_total(self):
         from pathlib import Path
@@ -718,7 +718,20 @@ class ResumeDataIntegrityTests(TestCase):
             encoding='utf-8'
         )
         self.assertNotIn('30.5', raw_text)
+        self.assertNotIn('three calendar decades', raw_text.lower())
+        self.assertNotIn('tier 2 bank launch', raw_text.lower())
+        self.assertLessEqual(raw_text.lower().count('intellectual honesty'), 1)
+        self.assertEqual(raw_text.lower().count('caregiving'), 1)
+        self.assertEqual(raw_text.lower().count('newborn daughter'), 1)
+        for leak in ('his newborn', 'my newborn', 'dan designs', 'he enforces'):
+            self.assertNotIn(leak, raw_text.lower())
+
         data = json.loads(raw_text)
+        periods = [role.get('period') for role in data['experience']]
+        self.assertIn('December 2006 - March 2012', periods)
+        self.assertIn('November 2014 - January 2016', periods)
+        self.assertIn('2023 - March 2024', periods)
+
         all_bullets = [
             bullet
             for role in data['experience']
@@ -728,6 +741,21 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertIn('$25M', joined)
         self.assertIn('$4.5M', joined)
         self.assertIn('$26M', joined)
+        self.assertIn('0.328', joined)
+        self.assertIn('95.7%', joined)
+        self.assertIn('99.2%', joined)
+
+    def test_resume_page_renders_print_contact_and_hides_snapshot_in_print(self):
+        resp = self.client.get('/resume/')
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode('utf-8')
+        res_section = html.split('<div class="res-page">', 1)[1]
+        self.assertNotIn('style=', res_section)
+        self.assertIn('class="res-print-contact print-only"', res_section)
+        self.assertIn('danielmherman.com', res_section)
+        self.assertIn('linkedin.com/in/danherman', res_section)
+        self.assertIn('github.com/DanHerman212', res_section)
+        self.assertIn('id="res-snapshot-panel" class="res-card res-fade-panel no-print"', res_section)
 
 
 class ArchitectureHubOverhaulTests(TestCase):

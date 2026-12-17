@@ -29,12 +29,15 @@
             <div class="res-identity">
                 <h1 class="res-name">Dan Herman</h1>
                 <p class="res-subtitle">Full Stack Machine Learning &amp; AI Engineer | New York, NY</p>
-                <div class="res-contact-row">
+                <div class="res-contact-row no-print">
                     <a href="mailto:dan@danielmherman.com" class="res-contact-primary">dan@danielmherman.com</a>
                     <span aria-hidden="true">&middot;</span>
                     <a href="https://www.linkedin.com/in/danherman/" target="_blank" rel="noopener" class="res-contact-link">LinkedIn</a>
                     <span aria-hidden="true">&middot;</span>
                     <a href="https://github.com/DanHerman212" target="_blank" rel="noopener" class="res-contact-link">GitHub</a>
+                </div>
+                <div class="res-print-contact print-only">
+                    New York, NY &middot; dan@danielmherman.com &middot; danielmherman.com &middot; linkedin.com/in/danherman &middot; github.com/DanHerman212
                 </div>
             </div>
 
@@ -46,7 +49,7 @@
                         Complete Career
                     </button>
                     <button type="button" role="tab" aria-selected="false" data-domain="ml_ai_swe" class="res-domain-tab">
-                        Machine Learning, AI and SWE
+                        Machine Learning, AI, and SWE
                     </button>
                     <button type="button" role="tab" aria-selected="false" data-domain="sales_gtm" class="res-domain-tab">
                         Strategic Sales and GTM Leadership
@@ -139,8 +142,8 @@
             <!-- RIGHT COLUMN: Dynamic Snapshot & First-Principles Capabilities -->
             <aside class="res-sidebar">
 
-                <!-- Dynamic Domain Snapshot -->
-                <div id="res-snapshot-panel" class="res-card res-fade-panel">
+                <!-- Dynamic Domain Snapshot (hidden on print to keep PDF scannable) -->
+                <div id="res-snapshot-panel" class="res-card res-fade-panel no-print">
                     <h2 id="res-snapshot-title" class="res-section-label">{{ initial_domain.snapshot_title }}</h2>
                     <div id="res-snapshot-list" class="res-snapshot-list">
                         {% for item in initial_domain.snapshot_items %}
