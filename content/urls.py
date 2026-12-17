@@ -10,6 +10,7 @@ urlpatterns = [
     path('article/<slug:slug>/preview/', views.ArticlePreviewView.as_view(), name='article_preview'),
     path('article/<slug:slug>/', views.ArticleDetailView.as_view(), name='article_detail'),
     path('resume/', views.ResumeView.as_view(), name='resume'),
+    path('resume/pdf/', views.resume_pdf, name='resume_pdf'),
     path('telemetry/event/', views.telemetry_event, name='telemetry_event'),
     path('videos/<str:filename>', views.showcase_video, name='showcase_video'),
     path('projects/', views.ProjectListView.as_view(), name='projects'),

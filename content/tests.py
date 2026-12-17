@@ -684,7 +684,7 @@ class CdnCacheControlTests(TestCase):
     """Option B Cloud CDN safeguard: dynamic routes must never emit Cache-Control: public."""
 
     def test_dynamic_routes_never_emit_public_cache_control(self):
-        for route in ('/', '/accounts/login/', '/privacy/', '/terms/'):
+        for route in ('/', '/resume/', '/resume/pdf/', '/accounts/login/', '/privacy/', '/terms/'):
             resp = self.client.get(route)
             self.assertEqual(resp.status_code, 200)
             cc = resp.headers.get('Cache-Control', '').lower()
@@ -709,9 +709,9 @@ class CdnCacheControlTests(TestCase):
 
 
 class ResumeDataIntegrityTests(TestCase):
-    """Track 1C + Resume overhaul: accurate dates, implied 1st-person POV, shipped metrics, and print layout."""
+    """Single-column engineering resume + static PDF parity, dates, POV, and telemetry."""
 
-    def test_experience_dollar_figures_and_no_combined_total(self):
+    def test_resume_data_schema_dates_pov_and_metrics(self):
         from pathlib import Path
 
         raw_text = (Path(__file__).resolve().parent / 'resume_data.json').read_text(
@@ -720,42 +720,93 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertNotIn('30.5', raw_text)
         self.assertNotIn('three calendar decades', raw_text.lower())
         self.assertNotIn('tier 2 bank launch', raw_text.lower())
-        self.assertLessEqual(raw_text.lower().count('intellectual honesty'), 1)
         self.assertEqual(raw_text.lower().count('caregiving'), 1)
         self.assertEqual(raw_text.lower().count('newborn daughter'), 1)
         for leak in ('his newborn', 'my newborn', 'dan designs', 'he enforces'):
             self.assertNotIn(leak, raw_text.lower())
 
         data = json.loads(raw_text)
-        periods = [role.get('period') for role in data['experience']]
-        self.assertIn('December 2006 - March 2012', periods)
-        self.assertIn('November 2014 - January 2016', periods)
-        self.assertIn('2023 - March 2024', periods)
+        self.assertNotIn('domains', data)
+        self.assertNotIn('education', data)
+        self.assertEqual(data['header']['title'], 'Full Stack Machine Learning & AI Engineer')
+
+        skills_by_cat = {row['category']: row['items'] for row in data['skills']}
+        self.assertIn('Languages', skills_by_cat)
+        self.assertTrue(skills_by_cat['Languages'].startswith('Python, SQL'))
+
+        exp_periods = [role.get('period') for role in data['experience']]
+        prior_periods = [role.get('period') for role in data['prior_experience']]
+        self.assertIn('April 2024 - Present', exp_periods)
+        self.assertIn('2023 - March 2024', exp_periods)
+        self.assertIn('November 2019 - October 2022', exp_periods)
+        self.assertIn('August 2017 - October 2019', prior_periods)
+        self.assertIn('November 2014 - January 2016', prior_periods)
+        self.assertIn('December 2006 - March 2012', prior_periods)
 
         all_bullets = [
             bullet
-            for role in data['experience']
+            for role in (*data['experience'], *data['prior_experience'])
             for bullet in role.get('bullets', [])
         ]
         joined = '\n'.join(all_bullets)
-        self.assertIn('$25M', joined)
-        self.assertIn('$4.5M', joined)
-        self.assertIn('$26M', joined)
-        self.assertIn('0.328', joined)
-        self.assertIn('95.7%', joined)
-        self.assertIn('99.2%', joined)
+        for metric in ('$25M', '$4.5M', '$26M', '0.328', '95.7%', '99.2%'):
+            self.assertIn(metric, joined)
 
-    def test_resume_page_renders_print_contact_and_hides_snapshot_in_print(self):
+    def test_resume_page_is_flat_single_column_with_download_pdf_link(self):
         resp = self.client.get('/resume/')
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode('utf-8')
         res_section = html.split('<div class="res-page">', 1)[1]
+
         self.assertNotIn('style=', res_section)
-        self.assertIn('class="res-print-contact print-only"', res_section)
-        self.assertIn('danielmherman.com', res_section)
-        self.assertIn('linkedin.com/in/danherman', res_section)
-        self.assertIn('github.com/DanHerman212', res_section)
-        self.assertIn('id="res-snapshot-panel" class="res-card res-fade-panel no-print"', res_section)
+        self.assertNotIn('role="tablist"', res_section)
+        self.assertNotIn('res-domain-tab', res_section)
+        self.assertNotIn('res-proof-btn', res_section)
+        self.assertNotIn('Click any card to expand', res_section)
+        self.assertNotIn('Career Snapshot', res_section)
+        self.assertNotIn('Core Capabilities', res_section)
+        self.assertNotIn('resume.js', html)
+
+        for expected in (
+            'Full Stack Machine Learning &amp; AI Engineer',
+            'Download PDF',
+            'href="/resume/pdf/"',
+            'Technical Skills',
+            'Python, SQL',
+            'Prior Enterprise GTM &amp; Revenue Leadership',
+            'danielmherman.com',
+            'linkedin.com/in/danherman',
+            'github.com/DanHerman212',
+        ):
+            self.assertIn(expected, res_section)
+
+    def test_resume_pdf_endpoint_serves_valid_pdf_and_tracks_human_download(self):
+        FunnelEvent.objects.all().delete()
+
+        # Bot requests still receive the PDF without generating telemetry rows.
+        bot_resp = self.client.get('/resume/pdf/', HTTP_USER_AGENT='curl/8.4.0')
+        self.assertEqual(bot_resp.status_code, 200)
+        self.assertEqual(bot_resp['Content-Type'], 'application/pdf')
+        self.assertIn('Dan_Herman_Resume.pdf', bot_resp['Content-Disposition'])
+        self.assertIn('no-store', bot_resp['Cache-Control'].lower())
+        pdf_bytes = b''.join(bot_resp.streaming_content)
+        self.assertTrue(pdf_bytes.startswith(b'%PDF-'))
+        self.assertGreater(len(pdf_bytes), 10_000)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        # Human GET records EVENT_RESUME_PRINT without recording a page_view.
+        human_resp = self.client.get('/resume/pdf/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(human_resp.status_code, 200)
+        b''.join(human_resp.streaming_content)
+        self.assertEqual(FunnelEvent.objects.count(), 1)
+        ev = FunnelEvent.objects.first()
+        self.assertEqual(ev.event_type, FunnelEvent.EVENT_RESUME_PRINT)
+        self.assertEqual(ev.path, '/resume/pdf/')
+
+        # HEAD succeeds cleanly.
+        head_resp = self.client.head('/resume/pdf/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(head_resp.status_code, 200)
+        self.assertEqual(head_resp['Content-Type'], 'application/pdf')
 
 
 class ArchitectureHubOverhaulTests(TestCase):

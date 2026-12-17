@@ -1,7 +1,7 @@
 VENV ?= .venv
 .DEFAULT_GOAL := help
 
-.PHONY: help check-venv build collectstatic lint boundaries test-py test-js test check
+.PHONY: help check-venv build collectstatic lint boundaries test-py test-js test check resume-pdf
 
 help:
 	@echo "danielmherman — Offline Verification Targets (VENV=$(VENV))"
@@ -10,6 +10,7 @@ help:
 	@echo "  make lint           Run Ruff, Bandit SAST, and ESLint"
 	@echo "  make boundaries     Run Django AST layer-separation and frontend boundary tests"
 	@echo "  make test           Run full offline Django and JS (jsdom) test suites"
+	@echo "  make resume-pdf     Build static Dan_Herman_Resume.pdf from resume_data.json"
 	@echo "  make check          Run build, collectstatic, lint, boundaries, and test sequentially"
 
 check-venv:
@@ -36,5 +37,8 @@ test-js:
 	npm test
 
 test: test-py test-js
+
+resume-pdf: check-venv
+	$(VENV)/bin/python scripts/build_resume_pdf.py
 
 check: build collectstatic lint boundaries test

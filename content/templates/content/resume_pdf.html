@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ resume.header.name }} - Resume</title>
+    <style>
+        @page {
+            size: letter;
+            margin: 0.46in 0.56in;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: #ffffff;
+            color: #0f172a;
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+            font-size: 9.4pt;
+            line-height: 1.42;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        a {
+            color: #0369a1;
+            text-decoration: none;
+        }
+
+        .pdf-header {
+            padding-bottom: 8pt;
+            border-bottom: 1.4pt solid #0f172a;
+            margin-bottom: 11pt;
+        }
+
+        .pdf-name {
+            margin: 0 0 2pt;
+            font-size: 19pt;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+            color: #0f172a;
+        }
+
+        .pdf-title {
+            margin: 0 0 4pt;
+            font-size: 10.5pt;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .pdf-contact {
+            font-size: 8.8pt;
+            color: #334155;
+        }
+
+        .pdf-contact .sep {
+            margin: 0 5pt;
+            color: #94a3b8;
+        }
+
+        .pdf-section {
+            margin-bottom: 9.5pt;
+        }
+
+        .pdf-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .pdf-section-label {
+            margin: 0 0 6pt;
+            padding-bottom: 2.5pt;
+            border-bottom: 0.75pt solid #cbd5e1;
+            font-size: 8.5pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #0f172a;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        .pdf-summary {
+            margin: 0;
+            color: #1e293b;
+            font-size: 9.4pt;
+            line-height: 1.44;
+        }
+
+        .pdf-skills {
+            display: table;
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .pdf-skill-row {
+            display: table-row;
+        }
+
+        .pdf-skill-cat,
+        .pdf-skill-items {
+            display: table-cell;
+            vertical-align: top;
+            padding: 1.75pt 0;
+            font-size: 9pt;
+            line-height: 1.38;
+        }
+
+        .pdf-skill-cat {
+            width: 155pt;
+            padding-right: 10pt;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .pdf-skill-items {
+            color: #1e293b;
+        }
+
+        .pdf-role {
+            margin-bottom: 7.5pt;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .pdf-role:last-child {
+            margin-bottom: 0;
+        }
+
+        .pdf-role-compact {
+            padding-top: 4pt;
+            border-top: 0.5pt dashed #cbd5e1;
+        }
+
+        .pdf-role-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12pt;
+            margin-bottom: 2.5pt;
+        }
+
+        .pdf-role-title {
+            margin: 0;
+            font-size: 10pt;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .pdf-role-company {
+            margin-top: 1pt;
+            font-size: 8.8pt;
+            font-weight: 500;
+            color: #475569;
+        }
+
+        .pdf-role-period {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 8.3pt;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        .pdf-role-desc {
+            margin: 0;
+            font-size: 9pt;
+            color: #334155;
+            line-height: 1.4;
+        }
+
+        .pdf-bullets {
+            margin: 2pt 0 0;
+            padding-left: 14pt;
+            color: #1e293b;
+            font-size: 9.2pt;
+            line-height: 1.42;
+        }
+
+        .pdf-bullets li + li {
+            margin-top: 2.25pt;
+        }
+    </style>
+</head>
+<body>
+    <header class="pdf-header">
+        <h1 class="pdf-name">{{ resume.header.name }}</h1>
+        <p class="pdf-title">{{ resume.header.title }} &middot; {{ resume.header.location }}</p>
+        <div class="pdf-contact">
+            <a href="mailto:{{ resume.header.email }}">{{ resume.header.email }}</a>
+            <span class="sep">&middot;</span>
+            <a href="{{ resume.header.website }}">{{ resume.header.website_label }}</a>
+            <span class="sep">&middot;</span>
+            <a href="{{ resume.header.github }}">{{ resume.header.github_label }}</a>
+            <span class="sep">&middot;</span>
+            <a href="{{ resume.header.linkedin }}">{{ resume.header.linkedin_label }}</a>
+        </div>
+    </header>
+
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">Summary</h2>
+        <p class="pdf-summary">{{ resume.summary }}</p>
+    </section>
+
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">Technical Skills</h2>
+        <div class="pdf-skills">
+            {% for row in resume.skills %}
+            <div class="pdf-skill-row">
+                <div class="pdf-skill-cat">{{ row.category }}</div>
+                <div class="pdf-skill-items">{{ row.items }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">Experience</h2>
+        {% for role in resume.experience %}
+        <article class="pdf-role{% if not role.bullets %} pdf-role-compact{% endif %}">
+            <div class="pdf-role-head">
+                <div>
+                    <h3 class="pdf-role-title">{{ role.role }}</h3>
+                    {% if role.company %}
+                    <div class="pdf-role-company">
+                        {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="pdf-role-period">{{ role.period }}</div>
+            </div>
+            {% if role.description %}
+            <p class="pdf-role-desc">{{ role.description }}</p>
+            {% endif %}
+            {% if role.bullets %}
+            <ul class="pdf-bullets">
+                {% for bullet in role.bullets %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </section>
+
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">{{ resume.prior_experience_heading }}</h2>
+        {% for role in resume.prior_experience %}
+        <article class="pdf-role">
+            <div class="pdf-role-head">
+                <div>
+                    <h3 class="pdf-role-title">{{ role.role }}</h3>
+                    {% if role.company %}
+                    <div class="pdf-role-company">
+                        {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="pdf-role-period">{{ role.period }}</div>
+            </div>
+            {% if role.bullets %}
+            <ul class="pdf-bullets">
+                {% for bullet in role.bullets %}
+                <li>{{ bullet }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </section>
+</body>
+</html>

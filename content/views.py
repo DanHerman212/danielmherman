@@ -14,7 +14,7 @@ from django.core.cache import cache
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.decorators import method_decorator
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import DetailView, ListView, TemplateView
 
 from .architecture_layers import (
@@ -24,7 +24,7 @@ from .architecture_layers import (
     get_layer_by_slug,
 )
 from .forms import ContactForm
-from .models import Article, Category, Project
+from .models import Article, Category, FunnelEvent, Project
 from .sectioning import decorate_sections
 from .telemetry import (
     client_ip,
@@ -161,6 +161,7 @@ class ArticlePreviewView(DetailView):
     
     
 _RESUME_DATA_PATH = Path(__file__).resolve().parent / "resume_data.json"
+_RESUME_PDF_PATH = Path(__file__).resolve().parent / "static" / "resume" / "Dan_Herman_Resume.pdf"
 
 
 @lru_cache(maxsize=1)
@@ -176,17 +177,38 @@ def _get_resume_data() -> dict:
 
 
 class ResumeView(TemplateView):
-    """Resume page — interactive career domain switcher + chronological timeline."""
+    """Resume page — single-column engineering resume mirroring the downloadable PDF."""
     template_name = 'content/resume.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        data = _get_resume_data()
-        domains = data['domains']
-        context['experience'] = data['experience']
-        context['resume_domains'] = domains
-        context['initial_domain'] = domains['complete']
+        context['resume'] = _get_resume_data()
         return context
+
+
+@require_http_methods(["GET", "HEAD"])
+def resume_pdf(request):
+    """Serve the static resume PDF and record download telemetry."""
+    if not _RESUME_PDF_PATH.is_file():
+        raise Http404("Resume PDF not found.")
+
+    if request.method == "GET" and not is_bot_request(request) and not is_staff_excluded(request):
+        record_funnel_event(request, FunnelEvent.EVENT_RESUME_PRINT, path="/resume/pdf/")
+
+    file_size = os.path.getsize(_RESUME_PDF_PATH)
+    if request.method == "HEAD":
+        resp = HttpResponse(status=200, content_type="application/pdf")
+    else:
+        resp = FileResponse(
+            open(_RESUME_PDF_PATH, "rb"),
+            content_type="application/pdf",
+            as_attachment=False,
+            filename="Dan_Herman_Resume.pdf",
+        )
+    resp["Content-Length"] = str(file_size)
+    resp["Content-Disposition"] = 'inline; filename="Dan_Herman_Resume.pdf"'
+    resp["Cache-Control"] = "private, no-store"
+    return resp
 
 class ProjectListView(ListView):
     """Projects page.
