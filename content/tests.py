@@ -722,7 +722,7 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertNotIn('tier 2 bank launch', raw_text.lower())
         self.assertEqual(raw_text.lower().count('caregiving'), 1)
         self.assertEqual(raw_text.lower().count('newborn daughter'), 1)
-        for leak in ('his newborn', 'my newborn', 'dan designs', 'he enforces'):
+        for leak in ('his newborn', 'my newborn', 'dan designs', 'he enforces', '\u2014'):
             self.assertNotIn(leak, raw_text.lower())
 
         data = json.loads(raw_text)
@@ -743,12 +743,21 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertIn('November 2014 - January 2016', prior_periods)
         self.assertIn('December 2006 - March 2012', prior_periods)
 
+        transition = next(r for r in data['experience'] if r.get('period') == '2023 - March 2024')
+        self.assertEqual(
+            transition['description'],
+            'Full-time self-directed transition into machine learning, data engineering, '
+            'and cloud systems architecture, building end-to-end Python/GCP pipelines ahead '
+            'of consulting delivery.',
+        )
+
         all_bullets = [
             bullet
             for role in (*data['experience'], *data['prior_experience'])
             for bullet in role.get('bullets', [])
         ]
         joined = '\n'.join(all_bullets)
+        self.assertNotIn('Global ALB/Cloud CDN/Cloud Armor edge protection', joined)
         for metric in ('$25M', '$4.5M', '$26M', '0.328', '95.7%', '99.2%'):
             self.assertIn(metric, joined)
 
@@ -765,6 +774,8 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertNotIn('Click any card to expand', res_section)
         self.assertNotIn('Career Snapshot', res_section)
         self.assertNotIn('Core Capabilities', res_section)
+        self.assertNotIn('\u2014', res_section)
+        self.assertNotIn('&mdash;', res_section)
         self.assertNotIn('resume.js', html)
 
         for expected in (
