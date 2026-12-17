@@ -1,183 +1,134 @@
 <!--content/templates/content/resume.html-->
 {% extends 'content/base.html' %}
-{% load static %}
 
-{% block title %}Dan Herman | Resume{% endblock %}
+{% block title %}{{ resume.header.name }} | Resume{% endblock %}
 {% block main_class %}cc-main{% endblock %}
 
 {% block content %}
 <div class="res-page">
     <div class="cc-container res-wrap">
 
-        <!-- =================================================================
-             1. TOP UTILITY BAR, HEADER & DOMAIN SWITCHER
-             ================================================================= -->
-        <header class="res-header">
-            <div class="res-utility-row no-print">
-                <a href="{% url 'home' %}" class="res-utility-link">&larr; Home</a>
+        <div class="res-utility-row no-print">
+            <a href="{% url 'home' %}" class="res-utility-link">&larr; Home</a>
 
-                <div class="res-utility-actions">
-                    <a href="mailto:dan@danielmherman.com" class="res-email-btn">
-                        dan@danielmherman.com
-                    </a>
-                    <button id="res-print-btn" type="button" class="res-print-btn">
-                        Print / Save PDF
-                    </button>
-                </div>
+            <div class="res-utility-actions">
+                <a href="mailto:{{ resume.header.email }}" class="res-email-btn">
+                    {{ resume.header.email }}
+                </a>
+                <a href="{% url 'resume_pdf' %}" download="Dan_Herman_Resume.pdf" class="res-download-btn">
+                    Download PDF
+                </a>
             </div>
+        </div>
 
-            <div class="res-identity">
-                <h1 class="res-name">Dan Herman</h1>
-                <p class="res-subtitle">Full Stack Machine Learning &amp; AI Engineer | New York, NY</p>
+        <article class="res-sheet">
+            <!-- 1. HEADER -->
+            <header class="res-header">
+                <h1 class="res-name">{{ resume.header.name }}</h1>
+                <p class="res-subtitle">{{ resume.header.title }} &middot; {{ resume.header.location }}</p>
                 <div class="res-contact-row no-print">
-                    <a href="mailto:dan@danielmherman.com" class="res-contact-primary">dan@danielmherman.com</a>
+                    <a href="mailto:{{ resume.header.email }}" class="res-contact-primary">{{ resume.header.email }}</a>
                     <span aria-hidden="true">&middot;</span>
-                    <a href="https://www.linkedin.com/in/danherman/" target="_blank" rel="noopener" class="res-contact-link">LinkedIn</a>
+                    <a href="{{ resume.header.website }}" class="res-contact-link">{{ resume.header.website_label }}</a>
                     <span aria-hidden="true">&middot;</span>
-                    <a href="https://github.com/DanHerman212" target="_blank" rel="noopener" class="res-contact-link">GitHub</a>
+                    <a href="{{ resume.header.github }}" target="_blank" rel="noopener" class="res-contact-link">{{ resume.header.github_label }}</a>
+                    <span aria-hidden="true">&middot;</span>
+                    <a href="{{ resume.header.linkedin }}" target="_blank" rel="noopener" class="res-contact-link">{{ resume.header.linkedin_label }}</a>
                 </div>
                 <div class="res-print-contact print-only">
-                    New York, NY &middot; dan@danielmherman.com &middot; danielmherman.com &middot; linkedin.com/in/danherman &middot; github.com/DanHerman212
+                    {{ resume.header.location }} &middot; {{ resume.header.email }} &middot; {{ resume.header.website_label }} &middot; {{ resume.header.linkedin_label }} &middot; {{ resume.header.github_label }}
                 </div>
-            </div>
+            </header>
 
-            <!-- Domain Progression Switcher -->
-            <div class="res-switcher no-print">
-                <div class="res-switcher-label">Career progression in different domains</div>
-                <div role="tablist" aria-label="Career domains" class="res-tab-list">
-                    <button type="button" role="tab" aria-selected="true" data-domain="complete" class="res-domain-tab">
-                        Complete Career
-                    </button>
-                    <button type="button" role="tab" aria-selected="false" data-domain="ml_ai_swe" class="res-domain-tab">
-                        Machine Learning, AI, and SWE
-                    </button>
-                    <button type="button" role="tab" aria-selected="false" data-domain="sales_gtm" class="res-domain-tab">
-                        Strategic Sales and GTM Leadership
-                    </button>
-                </div>
-            </div>
-        </header>
+            <!-- 2. SUMMARY -->
+            <section class="res-section">
+                <h2 class="res-section-label">Summary</h2>
+                <p class="res-summary">{{ resume.summary }}</p>
+            </section>
 
-        <!-- =================================================================
-             2. TWO-COLUMN RESUME BODY
-             ================================================================= -->
-        <div class="res-grid">
-
-            <!-- LEFT COLUMN: Summary + Domain Proof + Chronological Experience -->
-            <div class="res-main-col">
-
-                <!-- Dynamic Summary -->
-                <section id="res-summary-panel" class="res-section res-fade-panel">
-                    <h2 class="res-section-label">Summary</h2>
-                    <p id="res-summary-lead" class="res-summary-lead">{{ initial_domain.summary_lead }}</p>
-                    <p id="res-summary-support" class="res-summary-support">{{ initial_domain.summary_support }}</p>
-                </section>
-
-                <!-- Dynamic Proof Cards -->
-                <section id="res-proof-panel" class="res-section res-fade-panel">
-                    <div class="res-proof-bar">
-                        <h2 id="res-proof-heading" class="res-section-label">{{ initial_domain.proof_heading }}</h2>
-                        <span class="res-proof-hint no-print">Click any card to expand</span>
+            <!-- 3. TECHNICAL SKILLS -->
+            <section class="res-section">
+                <h2 class="res-section-label">Technical Skills</h2>
+                <dl class="res-skills-list">
+                    {% for row in resume.skills %}
+                    <div class="res-skill-row">
+                        <dt class="res-skill-cat">{{ row.category }}</dt>
+                        <dd class="res-skill-items">{{ row.items }}</dd>
                     </div>
+                    {% endfor %}
+                </dl>
+            </section>
 
-                    <div id="res-proof-list" class="res-proof-list">
-                        {% for card in initial_domain.proof_cards %}
-                        <div class="res-proof-item">
-                            <button type="button" aria-expanded="false" class="res-proof-btn">
-                                <div class="res-proof-head">
-                                    <div class="res-proof-title-row">
-                                        <span class="res-proof-title">{{ card.title }}</span>
-                                        <span class="res-proof-badge">{{ card.metric_badge }}</span>
-                                    </div>
-                                    <div class="res-proof-subtitle">{{ card.subtitle }}</div>
+            <!-- 4. EXPERIENCE -->
+            <section class="res-section">
+                <h2 class="res-section-label">Experience</h2>
+                <div class="res-experience-list">
+                    {% for role in resume.experience %}
+                    <article class="res-role{% if not role.bullets %} res-role-compact{% endif %}">
+                        <div class="res-role-head">
+                            <div>
+                                <h3 class="res-role-title">{{ role.role }}</h3>
+                                {% if role.company %}
+                                <div class="res-role-company">
+                                    {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
                                 </div>
-                                <span class="res-proof-chevron no-print" aria-hidden="true">&#9654;</span>
-                            </button>
-                            <div class="res-proof-body print-expand is-hidden">
-                                {% for para in card.details_paragraphs %}
-                                <p>{{ para }}</p>
-                                {% endfor %}
+                                {% endif %}
                             </div>
+                            <div class="res-role-period">{{ role.period }}</div>
                         </div>
-                        {% endfor %}
-                    </div>
-                </section>
 
-                <!-- Chronological Experience Timeline (Always Fully Readable) -->
-                <section class="res-section">
-                    <h2 class="res-section-label">Experience</h2>
+                        {% if role.description %}
+                        <p class="res-role-desc">{{ role.description }}</p>
+                        {% endif %}
 
-                    <div id="res-experience-list" class="res-experience-list">
-                        {% for role in experience %}
-                        <article class="res-role-card" data-track="{{ role.track }}">
-                            <div class="res-role-head">
-                                <div>
-                                    <h3 class="res-role-title">{{ role.role }}</h3>
-                                    {% if role.company %}
-                                    <div class="res-role-company">
-                                        {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
-                                    </div>
-                                    {% endif %}
+                        {% if role.bullets %}
+                        <ul class="res-role-bullets">
+                            {% for bullet in role.bullets %}
+                            <li>{{ bullet }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- 5. PRIOR ENTERPRISE GTM & REVENUE LEADERSHIP -->
+            <section class="res-section">
+                <h2 class="res-section-label">{{ resume.prior_experience_heading }}</h2>
+                <div class="res-experience-list">
+                    {% for role in resume.prior_experience %}
+                    <article class="res-role">
+                        <div class="res-role-head">
+                            <div>
+                                <h3 class="res-role-title">{{ role.role }}</h3>
+                                {% if role.company %}
+                                <div class="res-role-company">
+                                    {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
                                 </div>
-                                <div class="res-role-period">{{ role.period }}</div>
+                                {% endif %}
                             </div>
-
-                            {% if role.description %}
-                            <p class="res-role-desc">{{ role.description }}</p>
-                            {% endif %}
-
-                            {% if role.bullets %}
-                            <ul class="res-role-bullets">
-                                {% for bullet in role.bullets %}
-                                <li>{{ bullet }}</li>
-                                {% endfor %}
-                            </ul>
-                            {% endif %}
-                        </article>
-                        {% endfor %}
-                    </div>
-                </section>
-            </div>
-
-            <!-- RIGHT COLUMN: Dynamic Snapshot & First-Principles Capabilities -->
-            <aside class="res-sidebar">
-
-                <!-- Dynamic Domain Snapshot (hidden on print to keep PDF scannable) -->
-                <div id="res-snapshot-panel" class="res-card res-fade-panel no-print">
-                    <h2 id="res-snapshot-title" class="res-section-label">{{ initial_domain.snapshot_title }}</h2>
-                    <div id="res-snapshot-list" class="res-snapshot-list">
-                        {% for item in initial_domain.snapshot_items %}
-                        <div class="res-snapshot-row{% if not forloop.first %} res-snapshot-row-divided{% endif %}">
-                            <div class="res-snapshot-label">{{ item.label }}</div>
-                            <div class="res-snapshot-val">{{ item.value }}</div>
+                            <div class="res-role-period">{{ role.period }}</div>
                         </div>
-                        {% endfor %}
-                    </div>
-                </div>
 
-                <!-- Dynamic First-Principles Capabilities -->
-                <div id="res-capabilities-panel" class="res-card res-fade-panel">
-                    <h2 class="res-section-label">Core Capabilities</h2>
-                    <div id="res-capabilities-list" class="res-cap-list">
-                        {% for cap in initial_domain.capabilities %}
-                        <div class="res-cap-item{% if not forloop.first %} res-cap-item-divided{% endif %}">
-                            <div class="res-cap-title">{{ cap.title }}</div>
-                            <p class="res-cap-principle">{{ cap.principle }}</p>
-                            <div class="res-cap-applied">{{ cap.applied_in }}</div>
-                        </div>
-                        {% endfor %}
-                    </div>
+                        {% if role.bullets %}
+                        <ul class="res-role-bullets">
+                            {% for bullet in role.bullets %}
+                            <li>{{ bullet }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                    </article>
+                    {% endfor %}
                 </div>
+            </section>
+        </article>
 
-            </aside>
-        </div>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-{{ resume_domains|json_script:"resume-domain-data" }}
-<script src="{% static 'js/resume.js' %}?v=2" defer></script>
 <script nonce="{{ request.csp_nonce }}">
     document.documentElement.dataset.resumePage = "1";
 </script>
