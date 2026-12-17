@@ -108,9 +108,10 @@ def a2ui_console(request):
             initial_patient = DemoPatient.objects.filter(pk=hadm_id).first()
 
     profile = Profile.for_user(request.user)
+    has_conversations = Conversation.objects.filter(user=request.user).exists()
     show_guide_callout = (
         not profile.guide_onboarding_dismissed
-        and not Conversation.objects.filter(user=request.user).exists()
+        and not has_conversations
     )
 
     return render(request, 'demo/a2ui_console.html', {
@@ -118,6 +119,7 @@ def a2ui_console(request):
         # write a name and a picture; today it falls back to the account's own.
         'profile': profile,
         'show_guide_callout': show_guide_callout,
+        'show_empty_hint': not has_conversations,
         'remaining': DemoQuota.remaining(request.user),
         'initial_patient': initial_patient,
         # What the composer's `/` menu offers, from the one list in `fixtures.py`

@@ -36,6 +36,7 @@
   var shell = document.getElementById('copilot-shell');
   var form = document.getElementById('cp-ask');
   var feed = document.getElementById('cp-feed');
+  var emptyHint = document.getElementById('cp-empty-hint');
   var patientField = document.getElementById('cp-patient-id');
   var intentField = document.getElementById('cp-command-intent');
   var input = document.getElementById('cp-ask-input');
@@ -291,7 +292,12 @@
      The modules below are handed the elements they own and the few operations they
      cannot perform themselves, and they hand back an interface. That is the whole
      contract between this file and the five of them. */
+  function hideEmptyHint() {
+    if (emptyHint) emptyHint.hidden = true;
+  }
+
   function createTurn(asked) {
+    hideEmptyHint();
     var root = el('article', 'cp-turn');
 
     /* What the answer rested on, as a quiet pill beside the question. Read from the tool

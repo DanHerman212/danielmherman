@@ -39,6 +39,46 @@ for the feed as a whole: fetched on demand, once, and mounted per turn.
     turn — never at page load, because its module graph is large and nothing on
     first paint needs it.
     {% endcomment %}
+    {% if show_empty_hint %}
+    <section class="cp-empty-hint" id="cp-empty-hint" aria-label="Quick start">
+      <div class="cp-empty-hint-card">
+        <p class="cp-empty-hint-eyebrow">Quick start</p>
+        <ol class="cp-empty-hint-steps">
+          <li>
+            <span class="cp-empty-hint-step-num" aria-hidden="true">1</span>
+            <div>
+              <strong>Select a patient:</strong> type <kbd class="cp-hint-token">@</kbd> in the bar below to pick a synthetic patient.
+            </div>
+          </li>
+          <li>
+            <span class="cp-empty-hint-step-num" aria-hidden="true">2</span>
+            <div>
+              <strong>Run a command or ask a question:</strong> type <kbd class="cp-hint-token">/</kbd> to pick a command, or ask in plain English.
+            </div>
+          </li>
+        </ol>
+        <dl class="cp-empty-hint-commands">
+          <div class="cp-empty-hint-cmd">
+            <dt><code>/ehr</code></dt>
+            <dd>Chart summary, 30-day readmission risk, and cohort comparison</dd>
+          </div>
+          <div class="cp-empty-hint-cmd">
+            <dt><code>/meds</code></dt>
+            <dd>Discharge medications</dd>
+          </div>
+          <div class="cp-empty-hint-cmd">
+            <dt><code>/labs</code></dt>
+            <dd>Inpatient lab trajectories</dd>
+          </div>
+          <div class="cp-empty-hint-cmd">
+            <dt><code>/pubmed</code> <span class="cp-hint-arg">&lt;condition&gt;</span></dt>
+            <dd>Search recent medical literature for a condition</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+    {% endif %}
+
     <section class="cp-feed" id="cp-feed" aria-live="polite" aria-label="Conversation"
              data-renderer-url="{% static 'js/bundled/a2ui_clinical.js' %}?v=23"
              data-conversation-url="{% url 'demo:conversation_detail' 0 %}"
