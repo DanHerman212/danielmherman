@@ -4486,9 +4486,9 @@ html {
 
 .res-skill-row {
     display: grid;
-    grid-template-columns: 195px minmax(0, 1fr);
-    gap: 0.75rem;
-    align-items: baseline;
+    grid-template-columns: 215px minmax(0, 1fr);
+    gap: 0.45rem 1.25rem;
+    align-items: start;
     font-size: 0.875rem;
     line-height: 1.5;
 }
@@ -4662,8 +4662,9 @@ html {
     }
 
     .res-skill-row {
-        grid-template-columns: 155pt minmax(0, 1fr) !important;
-        gap: 6pt !important;
+        grid-template-columns: 168pt minmax(0, 1fr) !important;
+        gap: 14pt !important;
+        align-items: start !important;
     }
 
     .res-experience-list {

@@ -11,7 +11,7 @@
     "linkedin": "https://www.linkedin.com/in/danherman/",
     "linkedin_label": "linkedin.com/in/danherman"
   },
-  "summary": "Full Stack Machine Learning & AI Engineer building production agentic systems, calibrated predictive models, and reproducible GCP platforms. Solo architect of the 12-layer Enterprise Clinical Copilot\u2014combining bounded LangGraph orchestration, custom Vertex AI prediction routines with TreeSHAP explanations, hybrid retrieval, and automated Terraform/Cloud Build quality gates. Brings a prior track record in regulated enterprise banking and cybersecurity sales leadership, enabling direct translation between clinical/compliance constraints and production system architecture.",
+  "summary": "Full Stack Machine Learning & AI Engineer building production agentic systems, calibrated predictive models, and reproducible GCP platforms. Solo architect of the 12-layer Enterprise Clinical Copilot, combining bounded LangGraph orchestration, custom Vertex AI prediction routines with TreeSHAP explanations, hybrid retrieval, and automated Terraform/Cloud Build quality gates. Brings a prior track record in regulated enterprise banking and cybersecurity sales leadership, enabling direct translation between clinical/compliance constraints and production system architecture.",
   "skills": [
     {
       "category": "Languages",
@@ -46,13 +46,13 @@
         "Enforced post-generation citation verification and factual guardrails backed by a two-tier evaluation harness, achieving a 95.7% Tier 2 pass rate (67/70 scenarios, 210 turns) and 96.7% on blind holdout (29/30 scenarios across 10 unseen patients) with 0/210 clinical safety failures.",
         "Trained and deployed an XGBoost 30-day unplanned hospital readmission classifier on patient-disjoint MIMIC-IV cohorts, reaching 0.328 AUCPR vs. 0.251 HOSPITAL baseline (+0.077 lift), 0.736 AUROC, and 0.112 Brier score, served via Vertex AI Custom Prediction Routines at a calibrated 0.11 threshold with grouped TreeSHAP clinical explanations.",
         "Built BigQuery and Dataform feature pipelines paired with Vertex AI ScaNN (Tree-AH) vector search (99.2% recall@10, 0.000 empty rate) and PubMed E-utilities retrieval for grounded chart and literature synthesis.",
-        "Automated ML release and CI/CD quality gates via Terraform, Cloud Build, and GitHub Actions\u2014enforcing feature drift <= 20%, >= +0.01 AUCPR lift over HOSPITAL, validation-to-test drop <= 0.02, fairness audits, Global ALB/Cloud CDN/Cloud Armor edge protection, zero-PII Cloud Logging, and Langfuse v4 tracing."
+        "Automated ML release and CI/CD quality gates via Terraform, Cloud Build, and GitHub Actions, enforcing feature drift <= 20%, >= +0.01 AUCPR lift over HOSPITAL, validation-to-test drop <= 0.02, fairness audits, zero-PII Cloud Logging, and Langfuse v4 tracing."
       ]
     },
     {
       "period": "2023 - March 2024",
       "role": "ML & AI Engineering Transition",
-      "description": "Dedicated full-time transition into data science, machine learning, and production AI systems engineering ahead of consulting delivery."
+      "description": "Full-time self-directed transition into machine learning, data engineering, and cloud systems architecture, building end-to-end Python/GCP pipelines ahead of consulting delivery."
     },
     {
       "period": "November 2019 - October 2022",

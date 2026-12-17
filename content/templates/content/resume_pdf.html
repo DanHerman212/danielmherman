@@ -19,7 +19,8 @@
             padding: 0;
             background: #ffffff;
             color: #0f172a;
-            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-variant-ligatures: none;
             font-size: 9.4pt;
             line-height: 1.42;
             -webkit-print-color-adjust: exact;
@@ -34,7 +35,7 @@
         .pdf-header {
             padding-bottom: 8pt;
             border-bottom: 1.4pt solid #0f172a;
-            margin-bottom: 11pt;
+            margin-bottom: 10pt;
         }
 
         .pdf-name {
@@ -92,33 +93,33 @@
         }
 
         .pdf-skills {
-            display: table;
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
         }
 
-        .pdf-skill-row {
-            display: table-row;
-        }
-
-        .pdf-skill-cat,
-        .pdf-skill-items {
-            display: table-cell;
-            vertical-align: top;
-            padding: 1.75pt 0;
-            font-size: 9pt;
-            line-height: 1.38;
+        .pdf-skill-col-cat {
+            width: 168pt;
         }
 
         .pdf-skill-cat {
-            width: 155pt;
-            padding-right: 10pt;
+            text-align: left;
+            vertical-align: top;
+            padding: 2.5pt 14pt 2.5pt 0;
+            font-size: 9pt;
             font-weight: 700;
+            line-height: 1.4;
             color: #0f172a;
+            white-space: nowrap;
         }
 
         .pdf-skill-items {
+            vertical-align: top;
+            padding: 2.5pt 0;
+            font-size: 9pt;
+            line-height: 1.4;
             color: #1e293b;
+            overflow-wrap: break-word;
         }
 
         .pdf-role {
@@ -207,14 +208,20 @@
 
     <section class="pdf-section">
         <h2 class="pdf-section-label">Technical Skills</h2>
-        <div class="pdf-skills">
-            {% for row in resume.skills %}
-            <div class="pdf-skill-row">
-                <div class="pdf-skill-cat">{{ row.category }}</div>
-                <div class="pdf-skill-items">{{ row.items }}</div>
-            </div>
-            {% endfor %}
-        </div>
+        <table class="pdf-skills">
+            <colgroup>
+                <col class="pdf-skill-col-cat">
+                <col class="pdf-skill-col-items">
+            </colgroup>
+            <tbody>
+                {% for row in resume.skills %}
+                <tr>
+                    <th scope="row" class="pdf-skill-cat">{{ row.category }}</th>
+                    <td class="pdf-skill-items">{{ row.items }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </section>
 
     <section class="pdf-section">
