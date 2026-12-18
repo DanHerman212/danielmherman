@@ -35,8 +35,7 @@ Nothing in the application knows which one it is talking to.
 
 ## Deployment
 
-Google Cloud, in `us-east1`. The service scales to zero when idle, and the database is
-managed rather than run by the application.
+Google Cloud, in `us-east1`. The service keeps one warm instance (`--min-instances 1`) to avoid cold-start latency on interactive `@` patient lookups and console loads, and the database is managed rather than run by the application.
 
 ```mermaid
 flowchart TD
@@ -46,7 +45,7 @@ flowchart TD
   subgraph gcp["Google Cloud — us-east1"]
     direction LR
     web["Cloud Run<br/>Django"]
-    jobs["Cloud Run jobs<br/>migrate · createsuperuser"]
+    jobs["Cloud Run jobs<br/>migrate · seed-demo-patients · purge-conversations"]
     sql["Cloud SQL<br/>Postgres"]
     store["Cloud Storage<br/>media"]
     secrets["Secret Manager"]
