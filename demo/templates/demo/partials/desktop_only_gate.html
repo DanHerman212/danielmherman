@@ -1,0 +1,55 @@
+{% comment %}
+Mobile-only interstitial shown at <= 767px on /accounts/login/ and /demo/a2ui/.
+CSP-compliant: no inline scripts, event attributes, or inline styles.
+{% endcomment %}
+<div class="cp-mobile-gate" id="cp-mobile-gate" role="region"
+     aria-labelledby="cp-mobile-gate-title"
+     data-copy-url="https://www.danielmherman.com/demo/">
+  <div class="cp-brand">
+    <svg class="cp-logo" viewBox="0 0 48 48" role="img" aria-hidden="true">
+      <rect x="1" y="1" width="46" height="46" rx="11" fill="#1f2937"/>
+      <text x="24" y="31" text-anchor="middle"
+            font-family="Inter, system-ui, sans-serif"
+            font-size="17" font-weight="700" letter-spacing="1"
+            fill="#ffffff">ECC</text>
+    </svg>
+    <span class="cp-brand-name">Enterprise Clinical Copilot</span>
+  </div>
+
+  <div class="cp-mobile-gate-card">
+    <div class="cp-mobile-gate-badge">
+      <i class="fa-solid fa-desktop" aria-hidden="true"></i>
+      <span>Desktop App</span>
+    </div>
+    <h2 class="cp-mobile-gate-title" id="cp-mobile-gate-title">Please use desktop for the live demo</h2>
+    <p class="cp-mobile-gate-body">
+      The interactive Enterprise Clinical Copilot console is designed for desktop screens. Open this link on a laptop or desktop to try the live agent with 20 free request credits.
+    </p>
+
+    <div class="cp-mobile-gate-actions">
+      <a class="cp-btn cp-btn-solid cp-btn-block" href="{% url 'home' %}#projects">
+        Watch Walkthrough Videos
+      </a>
+      <a class="cp-oauth-btn" href="/projects/enterprise-clinical-copilot/">
+        Read Architecture &amp; Evaluation
+      </a>
+    </div>
+
+    <div class="cp-mobile-gate-share">
+      <button type="button" class="cp-mobile-share-btn" id="cp-mobile-copy-link">
+        <i class="fa-regular fa-copy" aria-hidden="true"></i>
+        <span>Copy desktop link</span>
+      </button>
+      <a class="cp-mobile-share-btn"
+         href="mailto:?subject=Try%20Enterprise%20Clinical%20Copilot%20on%20Desktop&amp;body=Open%20the%20live%20Enterprise%20Clinical%20Copilot%20demo%20on%20desktop%3A%20https%3A%2F%2Fwww.danielmherman.com%2Fdemo%2F">
+        <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+        <span>Email link</span>
+      </a>
+    </div>
+
+    <button type="button" class="cp-mobile-continue" id="cp-mobile-gate-continue">
+      Continue to demo anyway
+    </button>
+    <p class="cp-sr-only" id="cp-mobile-copy-status" aria-live="polite"></p>
+  </div>
+</div>

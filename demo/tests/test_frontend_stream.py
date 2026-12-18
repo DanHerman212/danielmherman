@@ -200,7 +200,7 @@ class IslandWiringTests(SimpleTestCase):
         # The drawer's own script and the stylesheet it draws against changed with it.
         self.assertIn("copilot_shell.js' %}?v=3", CONSOLE)
         self.assertIn("copilot_turn_facts.js' %}?v=2", CONSOLE)
-        self.assertIn("demo_shell.css' %}?v=42", BASE)
+        self.assertIn("demo_shell.css' %}?v=43", BASE)
 
     def test_a_follow_up_chip_declares_what_it_is(self):
         """The chip was generated from a tool result this conversation holds. The agent

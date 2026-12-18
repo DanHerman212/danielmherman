@@ -156,6 +156,12 @@
           <div><strong>Outbound Targets:</strong>
             {% for name, count in telemetry_summary.outbound_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
           </div>
+          <div><strong>Devices (Views):</strong>
+            {% for name, count in telemetry_summary.device_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+          </div>
+          <div><strong>Login / OAuth Devices:</strong>
+            {% for name, count in telemetry_summary.login_device_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
+          </div>
         </div>
       </div>
     </div>

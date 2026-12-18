@@ -174,18 +174,18 @@ def _build_funnel_summary(resolved_range: dict) -> dict:
         'demo_visitors': qs.filter(demo_filter).values('ip_hash').distinct().count(),
     }
 
+    login_oauth_qs = qs.filter(
+        Q(event_type=FunnelEvent.EVENT_PAGE_VIEW, path='/accounts/login/')
+        | Q(event_type=FunnelEvent.EVENT_OAUTH_START)
+    )
+
     stage_specs = [
         ('Homepage (/)', page_views_qs.filter(path='/')),
         ('ECC Architecture (/projects/...)', page_views_qs.filter(path__startswith='/projects/')),
         ('Resume (/resume/)', page_views_qs.filter(path='/resume/')),
-        (
-            'Login / OAuth Start',
-            qs.filter(
-                Q(event_type=FunnelEvent.EVENT_PAGE_VIEW, path='/accounts/login/')
-                | Q(event_type=FunnelEvent.EVENT_OAUTH_START)
-            ),
-        ),
-        ('Live Demo & Guide (/demo/...)', page_views_qs.filter(path__startswith='/demo/')),
+        ('Login / OAuth Start', login_oauth_qs),
+        ('Live Demo Console (/demo/a2ui/)', page_views_qs.filter(path='/demo/a2ui/')),
+        ('Demo Guide & Patients', page_views_qs.filter(path__in=['/demo/guide/', '/demo/patients/'])),
     ]
     funnel_stages = [
         {
@@ -239,6 +239,16 @@ def _build_funnel_summary(resolved_range: dict) -> dict:
         elif evt_type == FunnelEvent.EVENT_OUTBOUND_CLICK and meta.get('target'):
             outbound_counts[meta['target']] += 1
 
+    device_counts = Counter()
+    for meta in page_views_qs.values_list('metadata', flat=True):
+        if isinstance(meta, dict) and meta.get('device'):
+            device_counts[meta['device']] += 1
+
+    login_device_counts = Counter()
+    for meta in login_oauth_qs.values_list('metadata', flat=True):
+        if isinstance(meta, dict) and meta.get('device'):
+            login_device_counts[meta['device']] += 1
+
     return {
         'window': window_key,
         'window_label': resolved_range['label'],
@@ -263,6 +273,8 @@ def _build_funnel_summary(resolved_range: dict) -> dict:
         'video_breakdown': video_counts.most_common(),
         'domain_breakdown': domain_counts.most_common(),
         'outbound_breakdown': outbound_counts.most_common(),
+        'device_breakdown': device_counts.most_common(),
+        'login_device_breakdown': login_device_counts.most_common(),
     }
 
 

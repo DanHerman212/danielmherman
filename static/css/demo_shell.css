@@ -343,6 +343,65 @@ button.cp-menu-item {
   padding: 11px 16px; font-size: 0.9rem;
 }
 
+/* ---------- mobile desktop-only gate (/accounts/login/ & /demo/a2ui/) ---------- */
+.cp-mobile-gate { display: none; }
+
+@media (max-width: 767px) {
+  .cp-mobile-gate:not([hidden]):not(.is-dismissed) {
+    position: fixed; inset: 0; z-index: 120;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px; padding: 24px 20px;
+    background: #fff; overflow-y: auto;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .cp-mobile-gate-card {
+    width: 100%; max-width: 390px;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 24px;
+    background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  }
+  .cp-mobile-gate-badge {
+    align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+    color: #475569; background: #f1f5f9; border: 1px solid #e2e8f0;
+  }
+  .cp-mobile-gate-title {
+    margin: 0; font-size: 1.18rem; font-weight: 600; line-height: 1.3;
+    color: #0f172a; letter-spacing: -0.01em;
+  }
+  .cp-mobile-gate-body {
+    margin: 0; font-size: 0.88rem; line-height: 1.55; color: #475569;
+  }
+  .cp-mobile-gate-actions {
+    display: flex; flex-direction: column; gap: 10px; margin-top: 4px;
+  }
+  .cp-mobile-gate-share {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .cp-mobile-share-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 9px 10px; border-radius: 10px;
+    font: inherit; font-size: 0.8rem; font-weight: 500;
+    color: #334155; background: #f8fafc; border: 1px solid #e2e8f0;
+    text-decoration: none; cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .cp-mobile-share-btn:hover {
+    background: #f1f5f9; border-color: #cbd5e1; color: #0f172a;
+  }
+  .cp-mobile-continue {
+    align-self: center; margin-top: 4px; padding: 6px 8px;
+    border: none; background: transparent; cursor: pointer;
+    font: inherit; font-size: 0.8rem; color: #64748b;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .cp-mobile-continue:hover { color: #0f172a; }
+}
+
 /* ---------- the composer's `@` patient selector ---------- */
 /* The dropdown positions against the bar, so the bar is the anchor. */
 .cp-ask { position: relative; }
@@ -1201,7 +1260,8 @@ button.cp-menu-item {
   .cp-btn,
   .cp-menu,
   .cp-guide-callout,
-  .cp-empty-hint {
+  .cp-empty-hint,
+  .cp-mobile-gate {
     display: none !important;
   }
 

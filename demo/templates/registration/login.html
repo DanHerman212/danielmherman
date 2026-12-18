@@ -1,4 +1,5 @@
 {% extends "demo/app_base.html" %}
+{% load static %}
 {% comment %}
 Public sign-in surface for Enterprise Clinical Copilot.
 Offers Google & GitHub self-service OAuth only (with 20 request credits).
@@ -8,6 +9,7 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
 {% block title %}Sign in | Enterprise Clinical Copilot{% endblock %}
 
 {% block content %}
+{% include "demo/partials/desktop_only_gate.html" %}
 <div class="cp cp-auth">
 
   <header class="cp-head">
@@ -79,4 +81,8 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
   </main>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/demo_mobile_gate.js' %}?v=1"></script>
 {% endblock %}
