@@ -19,11 +19,15 @@
     },
     {
       "category": "ML & Agentic AI",
-      "items": "XGBoost, LangGraph, FastMCP, TreeSHAP, ScaNN (Tree-AH Vector Search), RAG, LLM Evaluation Harnesses & Guardrails"
+      "items": "PyTorch, TensorFlow, Deep Learning (CNNs, RNNs, Transformers), XGBoost, LangGraph, FastMCP, TreeSHAP, ScaNN (Tree-AH Vector Search), RAG, LLM Evaluation Harnesses & Guardrails"
+    },
+    {
+      "category": "Data & Streaming (GCP)",
+      "items": "BigQuery, Dataform, Dataflow (Apache Beam), Pub/Sub, Bigtable, Firestore (Firebase), Cloud SQL"
     },
     {
       "category": "Cloud & MLOps (GCP)",
-      "items": "Vertex AI (Custom Prediction Routines), Cloud Run, BigQuery, Dataform, Cloud SQL, Terraform, Cloud Build, Docker"
+      "items": "Vertex AI / Gemini Enterprise Agent Platform (Model Garden, Custom Prediction Routines), Cloud Run, Compute Engine (GCE), Terraform, Cloud Build, Docker"
     },
     {
       "category": "Backend & Security",
@@ -52,7 +56,7 @@
     {
       "period": "2023 - March 2024",
       "role": "ML & AI Engineering Transition",
-      "description": "Full-time self-directed transition into machine learning, data engineering, and cloud systems architecture, building end-to-end Python/GCP pipelines ahead of consulting delivery."
+      "description": "Full-time self-directed transition into machine learning, data engineering, and cloud systems architecture, building end-to-end Python/GCP pipelines including Compute Engine (GCE) ingestion into Pub/Sub and Dataflow (Apache Beam) streaming into BigQuery, Bigtable, and Firestore."
     },
     {
       "period": "November 2019 - October 2022",
