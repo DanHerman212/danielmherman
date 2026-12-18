@@ -955,6 +955,15 @@ class ResumeDataIntegrityTests(TestCase):
         skills_by_cat = {row['category']: row['items'] for row in data['skills']}
         self.assertIn('Languages', skills_by_cat)
         self.assertTrue(skills_by_cat['Languages'].startswith('Python, SQL'))
+        for token in ('PyTorch', 'TensorFlow', 'Deep Learning (CNNs, RNNs, Transformers)'):
+            self.assertIn(token, skills_by_cat['ML & Agentic AI'])
+        for token in ('Dataflow (Apache Beam)', 'Pub/Sub', 'Bigtable', 'Firestore (Firebase)'):
+            self.assertIn(token, skills_by_cat['Data & Streaming (GCP)'])
+        for token in (
+            'Vertex AI / Gemini Enterprise Agent Platform (Model Garden, Custom Prediction Routines)',
+            'Compute Engine (GCE)',
+        ):
+            self.assertIn(token, skills_by_cat['Cloud & MLOps (GCP)'])
 
         exp_periods = [role.get('period') for role in data['experience']]
         prior_periods = [role.get('period') for role in data['prior_experience']]
@@ -969,8 +978,9 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertEqual(
             transition['description'],
             'Full-time self-directed transition into machine learning, data engineering, '
-            'and cloud systems architecture, building end-to-end Python/GCP pipelines ahead '
-            'of consulting delivery.',
+            'and cloud systems architecture, building end-to-end Python/GCP pipelines '
+            'including Compute Engine (GCE) ingestion into Pub/Sub and Dataflow '
+            '(Apache Beam) streaming into BigQuery, Bigtable, and Firestore.',
         )
 
         all_bullets = [
@@ -1006,6 +1016,16 @@ class ResumeDataIntegrityTests(TestCase):
             'href="/resume/pdf/"',
             'Technical Skills',
             'Python, SQL',
+            'PyTorch',
+            'TensorFlow',
+            'Deep Learning (CNNs, RNNs, Transformers)',
+            'Data &amp; Streaming (GCP)',
+            'Dataflow (Apache Beam)',
+            'Pub/Sub',
+            'Bigtable',
+            'Firestore (Firebase)',
+            'Model Garden',
+            'Gemini Enterprise Agent Platform',
             'Prior Enterprise GTM &amp; Revenue Leadership',
             'danielmherman.com',
             'linkedin.com/in/danherman',
