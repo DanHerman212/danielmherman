@@ -3,9 +3,10 @@
 {% block content_title %}
   {{ block.super }}
   {% if telemetry_summary %}
-  <div style="margin: 14px 0 20px; padding: 16px 18px; border: 1px solid var(--hairline-color, #ddd); border-radius: 8px; background: var(--darkened-bg, #f8f9fa);">
+  <div style="margin: 14px 0 20px; padding: 16px 18px; border: 1px solid var(--hairline-color, #ddd); border-radius: 8px; background: var(--darkened-bg, #f8f9fa); color: var(--body-fg, #222);">
+    {# ---- Header: Window title, preset pills, New York (ET) date range ---- #}
     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px;">
-      <strong style="font-size: 14px; color: var(--body-fg, #222);">
+      <strong style="font-size: 14px;">
         Funnel Summary ({{ telemetry_summary.window_label }})
       </strong>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
@@ -40,122 +41,172 @@
       </div>
     {% endif %}
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; margin-bottom: 16px;">
+    {# ---- 1. Headline KPI Cards ---- #}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px;">
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
         <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Unique Visitors</div>
         <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.unique_visitors }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.page_views }} page views</div>
       </div>
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Page Views</div>
-        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.page_views }}</div>
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Engaged Visitors</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.engaged_visitors }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.engaged_rate_pct }}% beyond /</div>
       </div>
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Video Plays</div>
-        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.video_plays }}</div>
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Video Viewers</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.video_visitors }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.video_plays }} plays</div>
       </div>
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Resume Actions</div>
-        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.resume_actions }}</div>
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">ECC Architecture</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.ecc_visitors }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.ecc_rate_pct }}% of visitors</div>
       </div>
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
         <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Outbound Clicks</div>
         <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.outbound_clicks }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.github_clicks }} GitHub · {{ telemetry_summary.kpis.email_clicks }} email</div>
       </div>
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Demo Visitors</div>
-        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.demo_visitors }}</div>
+        <div style="font-size: 11px; text-transform: uppercase; opacity: 0.75;">Demo Accounts</div>
+        <div style="font-size: 20px; font-weight: 700;">{{ telemetry_summary.kpis.demo_accounts_created }}</div>
+        <div style="font-size: 11px; opacity: 0.7;">{{ telemetry_summary.kpis.demo_active_users }} active chat users</div>
       </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
-      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Funnel Stages</div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-          <thead>
-            <tr>
-              <th style="text-align: left; padding: 4px 0;">Stage</th>
-              <th style="text-align: right; padding: 4px 6px;">Visitors</th>
-              <th style="text-align: right; padding: 4px 0;">Events</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for stage in telemetry_summary.funnel_stages %}
-            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
-              <td style="padding: 4px 0;">{{ stage.label }}</td>
-              <td style="text-align: right; padding: 4px 6px;">{{ stage.unique_visitors }}</td>
-              <td style="text-align: right; padding: 4px 0;">{{ stage.total_events }}</td>
-            </tr>
+    {# ---- 2. Daily Activity Trend Sparkline (Inline SVG) ---- #}
+    <div style="padding: 12px 14px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff); margin-bottom: 14px;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+        <div style="font-size: 12px; font-weight: 700;">
+          {{ telemetry_summary.daily_trend.span_label }}
+          {% if telemetry_summary.daily_trend.has_data %}
+            <span style="font-weight: 400; opacity: 0.7;">· Peak {{ telemetry_summary.daily_trend.max_visitors }} visitors/day</span>
+          {% endif %}
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; font-size: 11px; opacity: 0.85;">
+          <span style="display: inline-flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: #cbd5e1;"></span>
+            All Visitors
+          </span>
+          <span style="display: inline-flex; align-items: center; gap: 4px;">
+            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--button-bg, #417690);"></span>
+            Engaged Visitors
+          </span>
+        </div>
+      </div>
+      {% if telemetry_summary.daily_trend.has_data %}
+        <svg viewBox="0 0 600 120" width="100%" height="120" role="img" aria-label="Daily unique and engaged visitors"
+             style="display: block; max-height: 120px;">
+          <line x1="12" y1="96" x2="588" y2="96" stroke="var(--hairline-color, #e2e8f0)" stroke-width="1"/>
+          {% for d in telemetry_summary.daily_trend.days %}
+            <g>
+              <title>{{ d.date_label }} ({{ d.iso_date }}): {{ d.visitors }} visitors, {{ d.engaged }} engaged</title>
+              {% if d.total_h > 0 %}
+                <rect x="{{ d.x }}" y="{{ d.total_y }}" width="{{ d.width }}" height="{{ d.total_h }}" rx="2" fill="#cbd5e1"/>
+              {% endif %}
+              {% if d.engaged_h > 0 %}
+                <rect x="{{ d.x }}" y="{{ d.engaged_y }}" width="{{ d.width }}" height="{{ d.engaged_h }}" rx="2" fill="var(--button-bg, #417690)"/>
+              {% endif %}
+            </g>
+          {% endfor %}
+          {% for lbl in telemetry_summary.daily_trend.x_labels %}
+            <text x="{{ lbl.x }}" y="113" text-anchor="{{ lbl.anchor }}" font-size="10" fill="currentColor" opacity="0.65">{{ lbl.label }}</text>
+          {% endfor %}
+        </svg>
+      {% else %}
+        <div style="font-size: 12px; opacity: 0.7; padding: 10px 0;">No visitor activity in selected window.</div>
+      {% endif %}
+    </div>
+
+    {# ---- 3. Core Funnels: Portfolio + Sources (Left) vs End-to-End Demo Funnel (Right) ---- #}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px;">
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {# Portfolio Funnel with % conversion bars #}
+        <div style="padding: 12px 14px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+          <div style="font-size: 12px; font-weight: 700; margin-bottom: 10px;">Portfolio Funnel</div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for step in telemetry_summary.portfolio_funnel %}
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; margin-bottom: 3px;">
+                  <span style="font-weight: 600;">{{ step.label }}</span>
+                  <span style="font-variant-numeric: tabular-nums;">
+                    <strong>{{ step.visitors }}</strong>
+                    <span style="opacity: 0.7;">({{ step.pct }}%)</span>
+                  </span>
+                </div>
+                <div style="height: 6px; border-radius: 999px; background: var(--hairline-color, #e5e7eb); overflow: hidden; margin-bottom: 3px;">
+                  <div style="height: 100%; width: {{ step.bar_pct }}%; background: var(--button-bg, #417690); border-radius: 999px;"></div>
+                </div>
+                <div style="font-size: 11px; opacity: 0.7;">{{ step.detail }}</div>
+              </div>
             {% endfor %}
-          </tbody>
-        </table>
+          </div>
+        </div>
+
+        {# Normalized Traffic Sources #}
+        <div style="padding: 12px 14px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+          <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Traffic Sources (Landing Visitors)</div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr>
+                <th scope="col" style="text-align: left; padding: 0 0 6px;">Source</th>
+                <th scope="col" style="text-align: right; padding: 0 6px 6px;">Visitors</th>
+                <th scope="col" style="text-align: right; padding: 0 0 6px;">Views</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for src in telemetry_summary.traffic_sources %}
+                <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+                  <td style="padding: 5px 0;">
+                    <strong>{{ src.label }}</strong>
+                    {% if src.host_hint and src.host_hint|lower != src.label|lower %}
+                      <span style="font-size: 11px; opacity: 0.65;">({{ src.host_hint }})</span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align: right; padding: 5px 6px; font-variant-numeric: tabular-nums;">
+                    {{ src.visitors }} <span style="opacity: 0.7;">({{ src.pct }}%)</span>
+                  </td>
+                  <td style="text-align: right; padding: 5px 0; font-variant-numeric: tabular-nums; opacity: 0.8;">{{ src.views }}</td>
+                </tr>
+              {% endfor %}
+              {% for utm in telemetry_summary.top_utms %}
+                <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+                  <td style="padding: 5px 0;"><code>utm_source={{ utm.utm_source }}</code></td>
+                  <td style="text-align: right; padding: 5px 6px; font-variant-numeric: tabular-nums;">{{ utm.visitors }}</td>
+                  <td style="text-align: right; padding: 5px 0; font-variant-numeric: tabular-nums; opacity: 0.8;">{{ utm.views }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Top Pages</div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-          <thead>
-            <tr>
-              <th style="text-align: left; padding: 4px 0;">Path</th>
-              <th style="text-align: right; padding: 4px 6px;">Visitors</th>
-              <th style="text-align: right; padding: 4px 0;">Views</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for row in telemetry_summary.top_pages %}
-            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
-              <td style="padding: 4px 0;"><code>{{ row.path }}</code></td>
-              <td style="text-align: right; padding: 4px 6px;">{{ row.visitors }}</td>
-              <td style="text-align: right; padding: 4px 0;">{{ row.views }}</td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="3" style="padding: 6px 0; opacity: 0.7;">No page views in window.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+      {# Right: End-to-End Live Demo Funnel + Device Split #}
+      <div style="padding: 12px 14px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff); display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px;">
+          <span style="font-size: 12px; font-weight: 700;">End-to-End Live Demo Funnel</span>
+          <span style="font-size: 11px; opacity: 0.7;">Non-staff OAuth &amp; chats</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 11px;">
+          {% for step in telemetry_summary.demo_funnel.steps %}
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; margin-bottom: 3px;">
+                <span style="font-weight: 600;">{{ step.label }}</span>
+                <span style="font-variant-numeric: tabular-nums;">
+                  <strong>{{ step.count }}</strong> {{ step.unit }}
+                  <span style="opacity: 0.7;">({{ step.pct }}%)</span>
+                </span>
+              </div>
+              <div style="height: 6px; border-radius: 999px; background: var(--hairline-color, #e5e7eb); overflow: hidden; margin-bottom: 3px;">
+                <div style="height: 100%; width: {{ step.bar_pct }}%; background: #2563eb; border-radius: 999px;"></div>
+              </div>
+              <div style="font-size: 11px; opacity: 0.7;">{{ step.detail }}</div>
+            </div>
+          {% endfor %}
+        </div>
 
-      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Referrers &amp; UTMs</div>
-        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-          <thead>
-            <tr>
-              <th scope="col" style="text-align: left; padding: 0 0 4px;">Source</th>
-              <th scope="col" style="text-align: right; padding: 0 0 4px;">Traffic</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding: 4px 0;">Direct / Unknown Referrer</td>
-              <td style="text-align: right; padding: 4px 0;">{{ telemetry_summary.direct_views }} views</td>
-            </tr>
-            {% for ref in telemetry_summary.top_referrers %}
-            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
-              <td style="padding: 4px 0;">{{ ref.referrer_host }}</td>
-              <td style="text-align: right; padding: 4px 0;">{{ ref.visitors }} visitors ({{ ref.views }})</td>
-            </tr>
-            {% endfor %}
-            {% for utm in telemetry_summary.top_utms %}
-            <tr style="border-top: 1px solid var(--hairline-color, #eee);">
-              <td style="padding: 4px 0;">utm_source={{ utm.utm_source }}</td>
-              <td style="text-align: right; padding: 4px 0;">{{ utm.visitors }} visitors ({{ utm.views }})</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
-        <div style="font-size: 12px; font-weight: 700; margin-bottom: 8px;">Engagement Breakdown</div>
-        <div style="font-size: 12px; line-height: 1.6;">
-          <div><strong>Videos:</strong>
-            {% for name, count in telemetry_summary.video_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
-          </div>
-          <div><strong>Resume Tabs:</strong>
-            {% for name, count in telemetry_summary.domain_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
-          </div>
-          <div><strong>Outbound Targets:</strong>
-            {% for name, count in telemetry_summary.outbound_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
-          </div>
+        <div style="margin-top: auto; padding-top: 12px; border-top: 1px solid var(--hairline-color, #eee); font-size: 12px; line-height: 1.65;">
           <div><strong>Devices (Views):</strong>
             {% for name, count in telemetry_summary.device_breakdown %}{{ name }} ({{ count }}){% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}
           </div>
@@ -164,6 +215,51 @@
           </div>
         </div>
       </div>
+    </div>
+
+    {# ---- 4. Recent Engaged Sessions (non-bounce visitor journeys) ---- #}
+    <div style="padding: 12px 14px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px;">
+        <strong style="font-size: 12px;">Recent Engaged Sessions (last 20 visitors beyond /)</strong>
+        <span style="font-size: 11px; opacity: 0.7;">Click an event count to inspect raw rows</span>
+      </div>
+      {% if telemetry_summary.recent_sessions %}
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <thead>
+              <tr>
+                <th scope="col" style="text-align: left; padding: 4px 8px 6px 0; white-space: nowrap;">Last Active (NY)</th>
+                <th scope="col" style="text-align: left; padding: 4px 8px 6px 0;">Source</th>
+                <th scope="col" style="text-align: left; padding: 4px 8px 6px 0;">Device</th>
+                <th scope="col" style="text-align: left; padding: 4px 8px 6px 0;">Journey</th>
+                <th scope="col" style="text-align: right; padding: 4px 0 6px;">Events</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for sess in telemetry_summary.recent_sessions %}
+                <tr style="border-top: 1px solid var(--hairline-color, #eee);">
+                  <td style="padding: 5px 8px 5px 0; white-space: nowrap; font-variant-numeric: tabular-nums;">{{ sess.last_active_ny }}</td>
+                  <td style="padding: 5px 8px 5px 0; white-space: nowrap;">{{ sess.source }}</td>
+                  <td style="padding: 5px 8px 5px 0; white-space: nowrap;">{{ sess.device }}</td>
+                  <td style="padding: 5px 8px 5px 0;">
+                    {% for step in sess.journey_steps %}
+                      <code>{{ step }}</code>{% if not forloop.last %} <span style="opacity: 0.55;">&rarr;</span> {% endif %}
+                    {% endfor %}
+                    {% if sess.more_count > 0 %}
+                      <span style="opacity: 0.7;">(+{{ sess.more_count }} more)</span>
+                    {% endif %}
+                  </td>
+                  <td style="padding: 5px 0; text-align: right; white-space: nowrap;">
+                    <a href="?q={{ sess.ip_hash }}" style="font-weight: 600;">{{ sess.event_count }}</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div style="font-size: 12px; opacity: 0.7; padding: 4px 0;">No engaged sessions in selected window.</div>
+      {% endif %}
     </div>
   </div>
   {% endif %}
