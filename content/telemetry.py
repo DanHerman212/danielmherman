@@ -24,6 +24,21 @@ _BOT_UA_RE = re.compile(
     re.IGNORECASE,
 )
 
+_MOBILE_UA_RE = re.compile(
+    r"(android|iphone|ipod|ipad|mobile|blackberry|iemobile|opera mini|webos|windows phone)",
+    re.IGNORECASE,
+)
+
+
+def detect_device_type(request) -> str:
+    """Classify a request as 'mobile' or 'desktop' from Client Hints or User-Agent."""
+    if request.META.get("HTTP_SEC_CH_UA_MOBILE", "").strip() == "?1":
+        return "mobile"
+    ua = request.META.get("HTTP_USER_AGENT", "")
+    if ua and _MOBILE_UA_RE.search(ua):
+        return "mobile"
+    return "desktop"
+
 CLIENT_ALLOWED_METADATA = {
     FunnelEvent.EVENT_RESUME_LENS_TOGGLE: (
         "domain",
@@ -91,7 +106,11 @@ def _excluded_path_prefixes() -> tuple[str, ...]:
         "/ckeditor5/",
         "/videos/",
         "/telemetry/",
-        "/demo/a2ui/",
+        "/demo/a2ui/ask/",
+        "/demo/a2ui/patients/",
+        "/demo/a2ui/conversations/",
+        "/demo/a2ui/onboarding/",
+        "/demo/api/",
         "/favicon.ico",
         "/robots.txt",
         "/sitemap.xml",
@@ -192,6 +211,9 @@ def record_funnel_event(
         user = getattr(request, "user", None)
         is_auth = bool(user and getattr(user, "is_authenticated", False))
 
+        merged_meta = dict(metadata) if isinstance(metadata, dict) else {}
+        merged_meta.setdefault("device", detect_device_type(request))
+
         return FunnelEvent.objects.create(
             event_type=event_type,
             path=resolved_path,
@@ -202,7 +224,7 @@ def record_funnel_event(
             utm_campaign=request.GET.get("utm_campaign", "").strip()[:100],
             ip_hash=ip_hash,
             is_authenticated=is_auth,
-            metadata=metadata if isinstance(metadata, dict) else {},
+            metadata=merged_meta,
         )
     except Exception as exc:
         logger.warning("funnel telemetry write failed (%s): %s", event_type, exc)

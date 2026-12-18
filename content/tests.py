@@ -635,6 +635,73 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(resp_bad.status_code, 200)
         self.assertContains(resp_bad, 'Start timestamp could not be parsed.')
 
+    def test_demo_console_page_view_tracked_with_device_while_api_subpaths_excluded(self):
+        mobile_ua = (
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
+            'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+        )
+        user = get_user_model().objects.create_user(username='demo_visitor', password='pw')
+        self.client.force_login(user)
+
+        desktop_resp = self.client.get('/demo/a2ui/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(desktop_resp.status_code, 200)
+
+        mobile_resp = self.client.get('/demo/a2ui/', HTTP_USER_AGENT=mobile_ua)
+        self.assertEqual(mobile_resp.status_code, 200)
+
+        hint_resp = self.client.get(
+            '/demo/a2ui/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_SEC_CH_UA_MOBILE='?1',
+        )
+        self.assertEqual(hint_resp.status_code, 200)
+
+        # API subpaths under /demo/a2ui/ remain excluded
+        self.assertEqual(self.client.get('/demo/a2ui/conversations/', HTTP_USER_AGENT=HUMAN_UA).status_code, 200)
+        self.assertEqual(self.client.get('/demo/a2ui/patients/?q=bruce', HTTP_USER_AGENT=HUMAN_UA).status_code, 200)
+
+        events = list(FunnelEvent.objects.order_by('created_at', 'id'))
+        self.assertEqual(len(events), 3)
+        self.assertTrue(all(ev.event_type == FunnelEvent.EVENT_PAGE_VIEW for ev in events))
+        self.assertTrue(all(ev.path == '/demo/a2ui/' for ev in events))
+        self.assertTrue(all(ev.is_authenticated for ev in events))
+        self.assertEqual([ev.metadata.get('device') for ev in events], ['desktop', 'mobile', 'mobile'])
+
+    def test_admin_funnel_summary_shows_demo_console_and_device_breakdowns(self):
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/demo/a2ui/',
+            ip_hash='h1',
+            metadata={'device': 'desktop'},
+        )
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/accounts/login/',
+            ip_hash='h2',
+            metadata={'device': 'mobile'},
+        )
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_OAUTH_START,
+            path='/accounts/oauth/google/start/',
+            ip_hash='h2',
+            metadata={'provider': 'google', 'device': 'mobile'},
+        )
+
+        staff = get_user_model().objects.create_superuser(username='admin_dev', email='d@b.com', password='pw')
+        self.client.force_login(staff)
+        resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/?window=30d',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Live Demo Console (/demo/a2ui/)')
+        self.assertContains(resp, 'Devices (Views)')
+        self.assertContains(resp, 'Login / OAuth Devices')
+
+        summary = resp.context['telemetry_summary']
+        self.assertEqual(dict(summary['device_breakdown']), {'desktop': 1, 'mobile': 1})
+        self.assertEqual(dict(summary['login_device_breakdown']), {'mobile': 2})
+
 
 class ShowcaseVideoTests(TestCase):
     """Track 1A: showcase videos redirect to GCS in production and block unknown names."""

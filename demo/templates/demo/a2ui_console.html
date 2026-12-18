@@ -27,6 +27,7 @@ of the scroll area while its own answer passes beneath it.
 {% block title %}Enterprise Clinical Copilot{% endblock %}
 
 {% block content %}
+{% include "demo/partials/desktop_only_gate.html" %}
 <div class="cp cp-app" id="copilot-shell" data-ask-url="{% url 'demo:a2ui_ask' %}">
 
   {% comment %}
@@ -49,6 +50,7 @@ of the scroll area while its own answer passes beneath it.
 
 {% block extra_js %}
 <script src="{% static 'js/copilot_shell.js' %}?v=3"></script>
+<script src="{% static 'js/demo_mobile_gate.js' %}?v=1"></script>
 <script src="{% static 'js/copilot_app.js' %}?v=4"></script>
 <script src="{% static 'js/copilot_composer.js' %}?v=6"></script>
 {# The thread list, the cadence and the draft renderer go before the canvas, which is #}

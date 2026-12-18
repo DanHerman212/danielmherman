@@ -96,7 +96,7 @@ class SocialOAuthTests(TestCase):
 
         ev = FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).first()
         self.assertIsNotNone(ev)
-        self.assertEqual(ev.metadata, {'provider': 'google'})
+        self.assertEqual(ev.metadata, {'provider': 'google', 'device': 'desktop'})
 
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
@@ -295,7 +295,7 @@ class SocialOAuthTests(TestCase):
 
         ev = FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).first()
         self.assertIsNotNone(ev)
-        self.assertEqual(ev.metadata, {'provider': 'github'})
+        self.assertEqual(ev.metadata, {'provider': 'github', 'device': 'desktop'})
 
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
@@ -379,3 +379,36 @@ class SocialOAuthTests(TestCase):
             start_resp = self.client.get(reverse('oauth_start', args=['github']), follow=True)
             self.assertEqual(start_resp.status_code, 200)
             self.assertContains(start_resp, 'GitHub sign-in is not configured in this environment yet.')
+
+    def test_mobile_oauth_device_and_desktop_only_gate_rendering(self):
+        mobile_ua = (
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
+            'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+        )
+        start_resp = self.client.get(
+            reverse('oauth_start', args=['google']),
+            HTTP_USER_AGENT=mobile_ua,
+        )
+        self.assertEqual(start_resp.status_code, 302)
+        ev = FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).first()
+        self.assertIsNotNone(ev)
+        self.assertEqual(ev.metadata, {'provider': 'google', 'device': 'mobile'})
+
+        user = User.objects.create_user(username='gate_user', password='pw')
+        for url, auth in ((reverse('login'), False), (reverse('demo:a2ui_console'), True)):
+            if auth:
+                self.client.force_login(user)
+            else:
+                self.client.logout()
+            resp = self.client.get(url, HTTP_USER_AGENT=mobile_ua)
+            self.assertEqual(resp.status_code, 200)
+            html = resp.content.decode('utf-8')
+            self.assertIn('id="cp-mobile-gate"', html)
+            self.assertIn('Please use desktop for the live demo', html)
+            self.assertIn('href="/#projects"', html)
+            self.assertIn('href="/projects/enterprise-clinical-copilot/"', html)
+            self.assertIn('id="cp-mobile-copy-link"', html)
+            self.assertIn('mailto:', html)
+            self.assertIn('id="cp-mobile-gate-continue"', html)
+            self.assertIn('demo_mobile_gate', html)
+            self.assertNotIn('onclick=', html)

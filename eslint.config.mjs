@@ -54,7 +54,7 @@ export default [
             'static/js/copilot_draft.js', 'static/js/copilot_canvas.js',
             'static/js/copilot_turn_facts.js', 'static/js/copilot_progress.js',
             'static/js/copilot_answer.js', 'static/js/copilot_clipboard.js',
-            'static/js/copilot_ask.js'],
+            'static/js/copilot_ask.js', 'static/js/demo_mobile_gate.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',
