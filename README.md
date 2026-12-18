@@ -35,6 +35,18 @@ This repository serves as **Layer 1 (Client & BFF)** and **Layer 2 (Edge & Front
 
 ---
 
+## Where to Look First
+
+| File | What It Demonstrates |
+| :--- | :--- |
+| [`infra/edge/edge.tf`](infra/edge/edge.tf) | Global External ALB, Cloud Armor path-scoped throttles, and Cloud CDN routing |
+| [`demo/oauth.py`](demo/oauth.py) | Google/GitHub OAuth 2.0 + S256 PKCE onboarding and account-cap enforcement |
+| [`demo/ask/relay.py`](demo/ask/relay.py) | OIDC-authenticated SSE relay from Django BFF to `services/agent` |
+| [`demo/models.py`](demo/models.py) | Atomic credit ledger, admission-pinned conversation state, and retention schema |
+| [`demo/tests/test_layer_separation.py`](demo/tests/test_layer_separation.py) | Offline AST gate enforcing strict Layer 1 BFF isolation |
+
+---
+
 ## Repository Map
 
 | Path | Purpose |
@@ -56,7 +68,7 @@ This repository serves as **Layer 1 (Client & BFF)** and **Layer 2 (Edge & Front
 Zero cloud credentials are required to build, lint, certify AST/JS boundaries, and run the full test suites:
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt ruff==0.17.6 bandit==1.9.4
 npm ci
 make check
 ```
