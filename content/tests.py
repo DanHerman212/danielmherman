@@ -702,6 +702,161 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(dict(summary['device_breakdown']), {'desktop': 1, 'mobile': 1})
         self.assertEqual(dict(summary['login_device_breakdown']), {'mobile': 2})
 
+    def test_admin_funnel_daily_trend_normalized_sources_and_recent_sessions(self):
+        # Day 1 (Nov 15 NY): bounce visitor on /, plus LinkedIn visitor who reads ECC & clicks GitHub.
+        d1_bounce = datetime(2026, 11, 15, 15, 0, tzinfo=UTC)
+        d1_li = datetime(2026, 11, 15, 16, 0, tzinfo=UTC)
+        # Day 2 (Nov 16 NY): lnkd.in visitor watches video_1.
+        d2_lnkd = datetime(2026, 11, 16, 18, 0, tzinfo=UTC)
+
+        rows = [
+            (FunnelEvent.EVENT_PAGE_VIEW, '/', '', 'bounce_ip', {'device': 'mobile'}, d1_bounce),
+            (FunnelEvent.EVENT_PAGE_VIEW, '/', 'linkedin.com', 'li_ip', {'device': 'desktop'}, d1_li),
+            # Internal navigation has referrer_host=''; must NOT inflate Direct landing visitors.
+            (FunnelEvent.EVENT_PAGE_VIEW, '/projects/enterprise-clinical-copilot/', '', 'li_ip', {'device': 'desktop'}, d1_li + timedelta(minutes=1)),
+            (FunnelEvent.EVENT_OUTBOUND_CLICK, '/projects/enterprise-clinical-copilot/', '', 'li_ip', {'target': 'github', 'device': 'desktop'}, d1_li + timedelta(minutes=2)),
+            (FunnelEvent.EVENT_PAGE_VIEW, '/', 'lnkd.in', 'lnkd_ip', {'device': 'mobile'}, d2_lnkd),
+            (FunnelEvent.EVENT_VIDEO_PLAY, '/', '', 'lnkd_ip', {'video': 'video_1', 'device': 'mobile'}, d2_lnkd + timedelta(minutes=1)),
+        ]
+        for ev_type, path, ref_host, ip_h, meta, ts in rows:
+            ev = FunnelEvent.objects.create(
+                event_type=ev_type,
+                path=path,
+                referrer_host=ref_host,
+                ip_hash=ip_h,
+                metadata=meta,
+            )
+            FunnelEvent.objects.filter(pk=ev.pk).update(created_at=ts)
+
+        staff = get_user_model().objects.create_superuser(username='admin_dash', email='dash@b.com', password='pw')
+        self.client.force_login(staff)
+
+        resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15', 'end': '2026-11-16'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '<svg viewBox="0 0 600 120"')
+        self.assertContains(resp, 'Portfolio Funnel')
+        self.assertContains(resp, 'End-to-End Live Demo Funnel')
+        self.assertContains(resp, 'Recent Engaged Sessions')
+        self.assertContains(resp, 'href="?q=li_ip"')
+        self.assertContains(resp, 'href="?q=lnkd_ip"')
+        self.assertNotContains(resp, 'href="?q=bounce_ip"')
+
+        summary = resp.context['telemetry_summary']
+        self.assertEqual(summary['kpis']['unique_visitors'], 3)
+        self.assertEqual(summary['kpis']['engaged_visitors'], 2)
+
+        # Daily trend has 2 NY days: Nov 15 (2 visitors, 1 engaged) and Nov 16 (1 visitor, 1 engaged).
+        trend_days = summary['daily_trend']['days']
+        self.assertEqual([(d['iso_date'], d['visitors'], d['engaged']) for d in trend_days], [
+            ('2026-11-15', 2, 1),
+            ('2026-11-16', 1, 1),
+        ])
+
+        # linkedin.com + lnkd.in merge into LinkedIn (2 visitors); Direct has only 1 landing visitor.
+        sources = {row['label']: row for row in summary['traffic_sources']}
+        self.assertEqual(sources['LinkedIn']['visitors'], 2)
+        self.assertEqual(sources['LinkedIn']['views'], 2)
+        self.assertEqual(sources['Direct / Dark Social']['visitors'], 1)
+
+        # Recent sessions exclude bounce_ip and show li_ip & lnkd_ip journeys.
+        sessions = {s['ip_hash']: s for s in summary['recent_sessions']}
+        self.assertEqual(set(sessions.keys()), {'li_ip', 'lnkd_ip'})
+        self.assertEqual(sessions['li_ip']['source'], 'LinkedIn')
+        self.assertEqual(sessions['li_ip']['device'], 'Desktop')
+        self.assertEqual(sessions['li_ip']['journey_steps'], ['/', '/projects/ecc/', 'click:github'])
+
+        # Empty window renders cleanly without SVG errors.
+        empty_resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-01-01', 'end': '2026-01-02'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertContains(empty_resp, 'No visitor activity in selected window.')
+        self.assertContains(empty_resp, 'No engaged sessions in selected window.')
+
+    def test_admin_demo_funnel_combines_oauth_quota_and_conversations_excluding_staff(self):
+        from django.apps import apps
+
+        SocialAccount = apps.get_model('demo', 'SocialAccount')
+        DemoQuota = apps.get_model('demo', 'DemoQuota')
+        Conversation = apps.get_model('demo', 'Conversation')
+        DemoPatient = apps.get_model('demo', 'DemoPatient')
+
+        User = get_user_model()
+        patient = DemoPatient.objects.create(
+            hadm_id=90000001,
+            display_name='Synthetic Patient',
+            age=65,
+            sex='M',
+            summary='HF',
+            split_name='test',
+        )
+
+        in_window = datetime(2026, 11, 15, 16, 0, tzinfo=UTC)
+        out_of_window = datetime(2026, 10, 1, 12, 0, tzinfo=UTC)
+
+        # Non-staff user 1 (Google): has a Conversation with 3 turns.
+        u1 = User.objects.create_user(username='g_user1', password='pw')
+        sa1 = SocialAccount.objects.create(user=u1, provider='google', provider_uid='g-1')
+        SocialAccount.objects.filter(pk=sa1.pk).update(created_at=in_window)
+        q1 = DemoQuota.objects.create(user=u1, used=1)
+        DemoQuota.objects.filter(pk=q1.pk).update(updated_at=in_window)
+        Conversation.objects.create(user=u1, patient=patient, created_at=in_window, turn_count=3)
+
+        # Non-staff user 2 (GitHub): conversation expired/absent, but DemoQuota.used=1 in window.
+        u2 = User.objects.create_user(username='gh_user2', password='pw')
+        sa2 = SocialAccount.objects.create(user=u2, provider='github', provider_uid='gh-2')
+        SocialAccount.objects.filter(pk=sa2.pk).update(created_at=in_window)
+        q2 = DemoQuota.objects.create(user=u2, used=1)
+        DemoQuota.objects.filter(pk=q2.pk).update(updated_at=in_window)
+
+        # Out-of-window non-staff user: must not be counted.
+        u_old = User.objects.create_user(username='g_old', password='pw')
+        sa_old = SocialAccount.objects.create(user=u_old, provider='google', provider_uid='g-old')
+        SocialAccount.objects.filter(pk=sa_old.pk).update(created_at=out_of_window)
+        q_old = DemoQuota.objects.create(user=u_old, used=1)
+        DemoQuota.objects.filter(pk=q_old.pk).update(updated_at=out_of_window)
+
+        # Staff user with heavy demo usage: must be excluded from visitor demo metrics.
+        staff = User.objects.create_superuser(username='admin_demo', email='ad@b.com', password='pw')
+        sa_staff = SocialAccount.objects.create(user=staff, provider='google', provider_uid='g-staff')
+        SocialAccount.objects.filter(pk=sa_staff.pk).update(created_at=in_window)
+        q_staff = DemoQuota.objects.create(user=staff, used=5)
+        DemoQuota.objects.filter(pk=q_staff.pk).update(updated_at=in_window)
+        Conversation.objects.create(user=staff, patient=patient, created_at=in_window, turn_count=12)
+
+        for ev_type, path, ip_h in (
+            (FunnelEvent.EVENT_PAGE_VIEW, '/accounts/login/', 'd_ip1'),
+            (FunnelEvent.EVENT_OAUTH_START, '/accounts/oauth/google/start/', 'd_ip1'),
+            (FunnelEvent.EVENT_PAGE_VIEW, '/demo/a2ui/', 'd_ip1'),
+            (FunnelEvent.EVENT_PAGE_VIEW, '/accounts/login/', 'd_ip2'),
+        ):
+            ev = FunnelEvent.objects.create(event_type=ev_type, path=path, ip_hash=ip_h)
+            FunnelEvent.objects.filter(pk=ev.pk).update(created_at=in_window)
+
+        self.client.force_login(staff)
+        resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15', 'end': '2026-11-15'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp.status_code, 200)
+        demo_funnel = resp.context['telemetry_summary']['demo_funnel']
+        self.assertEqual(demo_funnel['login_page_visitors'], 2)
+        self.assertEqual(demo_funnel['oauth_start_visitors'], 1)
+        self.assertEqual(demo_funnel['accounts_created'], 2)
+        self.assertEqual(demo_funnel['google_accounts'], 1)
+        self.assertEqual(demo_funnel['github_accounts'], 1)
+        self.assertEqual(demo_funnel['console_visitors'], 1)
+        self.assertEqual(demo_funnel['active_users'], 2)
+        self.assertEqual(demo_funnel['conversations_started'], 1)
+        self.assertEqual(demo_funnel['total_turns'], 3)
+
 
 class ShowcaseVideoTests(TestCase):
     """Track 1A: showcase videos redirect to GCS in production and block unknown names."""
