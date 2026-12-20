@@ -457,3 +457,18 @@ class SocialOAuthTests(TestCase):
         self.assertEqual(urlparse(valid_post['Location']).netloc, 'accounts.google.com')
         self.assertEqual(csrf_client.session['oauth_pending']['next'], '/demo/guide/')
         self.assertEqual(FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).count(), 1)
+
+    def test_oauth_start_skips_telemetry_for_excluded_owner_ip(self):
+        from content.telemetry import hash_client_ip
+
+        owner_ip = '203.0.113.200'
+        owner_hash = hash_client_ip(owner_ip)
+        with override_settings(TELEMETRY_EXCLUDED_IP_HASHES=frozenset({owner_hash})):
+            resp = self.client.post(
+                reverse('oauth_start', args=['google']),
+                HTTP_USER_AGENT=HUMAN_UA,
+                HTTP_X_FORWARDED_FOR=owner_ip,
+            )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(urlparse(resp['Location']).netloc, 'accounts.google.com')
+        self.assertEqual(FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).count(), 0)

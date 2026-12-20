@@ -131,11 +131,21 @@ class FunnelEventAdmin(admin.ModelAdmin):
     def changelist_view(self, request, extra_context=None):
         orig_get = request.GET
         resolved = resolve_funnel_range(orig_get)
+        include_bots = orig_get.get('bots', '').strip().lower() == 'include'
         request._funnel_range = resolved
         extra = dict(extra_context or {})
-        extra['telemetry_summary'] = build_funnel_summary(resolved)
+        summary = build_funnel_summary(resolved, include_bots=include_bots)
 
-        custom_keys = ('window', 'start', 'end')
+        toggle_get = orig_get.copy()
+        if include_bots:
+            toggle_get.pop('bots', None)
+        else:
+            toggle_get['bots'] = 'include'
+        toggle_qs = toggle_get.urlencode()
+        summary['bots_toggle_url'] = f'?{toggle_qs}' if toggle_qs else '?'
+        extra['telemetry_summary'] = summary
+
+        custom_keys = ('window', 'start', 'end', 'bots')
         if any(k in orig_get for k in custom_keys):
             cleaned_get = orig_get.copy()
             for k in custom_keys:

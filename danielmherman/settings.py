@@ -314,6 +314,17 @@ MIDDLEWARE = [
 # raw IP addresses; override with TELEMETRY_IP_HASH_WINDOW=daily if needed.
 TELEMETRY_IP_HASH_WINDOW = os.environ.get('TELEMETRY_IP_HASH_WINDOW', 'monthly').strip().lower()
 TELEMETRY_EXCLUDE_STAFF = True
+# Comma-separated 16-char ip_hash values (from Django Admin -> Funnel Events)
+# to ignore owner/QA visits even when logged out or on mobile Wi-Fi.
+TELEMETRY_EXCLUDED_IP_HASHES = frozenset(_env_list('TELEMETRY_EXCLUDED_IP_HASHES', ''))
+# In production, require browser-native headers (Accept-Language / Sec-Fetch-*)
+# on server-side GET telemetry to filter User-Agent-spoofing crawlers.
+TELEMETRY_REQUIRE_BROWSER_HEADERS = (
+    os.environ.get(
+        'TELEMETRY_REQUIRE_BROWSER_HEADERS',
+        'true' if IS_PRODUCTION else 'false',
+    ).strip().lower() in ('1', 'true', 'yes', 'on')
+)
 
 # ---------- SOCIAL OAUTH (Google & GitHub) ----------
 def _optional_oauth_secret(env_var: str, secret_id: str) -> str:

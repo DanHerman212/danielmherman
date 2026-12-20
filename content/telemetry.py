@@ -29,6 +29,13 @@ _MOBILE_UA_RE = re.compile(
     re.IGNORECASE,
 )
 
+_MODERN_FETCH_META_UA_RE = re.compile(r"(Chrome/\d{3}|Firefox/\d{3}|Edg/\d{3})")
+
+_RESUME_PRINT_ALLOWED_KEYS = {
+    "domain": frozenset({"complete", "ml_ai_swe", "sales_gtm"}),
+    "source": frozenset({"button_click"}),
+}
+
 
 def detect_device_type(request) -> str:
     """Classify a request as 'mobile' or 'desktop' from Client Hints or User-Agent."""
@@ -89,6 +96,37 @@ def is_bot_request(request) -> bool:
     return bool(_BOT_UA_RE.search(ua))
 
 
+def has_browser_navigation_headers(request) -> bool:
+    """Return True when a GET carries headers expected from a real browser navigation."""
+    if not request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip():
+        return False
+    sec_fetch_mode = request.META.get("HTTP_SEC_FETCH_MODE", "").strip().lower()
+    if sec_fetch_mode and sec_fetch_mode != "navigate":
+        return False
+    sec_fetch_dest = request.META.get("HTTP_SEC_FETCH_DEST", "").strip().lower()
+    if sec_fetch_dest and sec_fetch_dest not in ("document", "iframe", "embed", "object"):
+        return False
+    ua = request.META.get("HTTP_USER_AGENT", "")
+    if not sec_fetch_mode and ua and _MODERN_FETCH_META_UA_RE.search(ua):
+        return False
+    return True
+
+
+def passes_browser_header_check(request) -> bool:
+    """Enforce browser header heuristics only when TELEMETRY_REQUIRE_BROWSER_HEADERS is on."""
+    if not getattr(settings, "TELEMETRY_REQUIRE_BROWSER_HEADERS", False):
+        return True
+    return has_browser_navigation_headers(request)
+
+
+def is_ip_excluded(request) -> bool:
+    """Exclude owner/QA visitor hashes listed in TELEMETRY_EXCLUDED_IP_HASHES."""
+    excluded = getattr(settings, "TELEMETRY_EXCLUDED_IP_HASHES", frozenset())
+    if not excluded:
+        return False
+    return hash_client_ip(client_ip(request)) in excluded
+
+
 def is_staff_excluded(request) -> bool:
     """Exclude authenticated staff browsing when configured."""
     if not getattr(settings, "TELEMETRY_EXCLUDE_STAFF", True):
@@ -132,7 +170,12 @@ def should_track_page_view(request, response) -> bool:
     if path.endswith("/preview/"):
         return False
 
-    if is_bot_request(request) or is_staff_excluded(request):
+    if (
+        is_bot_request(request)
+        or is_staff_excluded(request)
+        or is_ip_excluded(request)
+        or not passes_browser_header_check(request)
+    ):
         return False
 
     return True
@@ -175,6 +218,23 @@ def normalize_path(raw_path: str | None) -> str | None:
 
 def sanitize_client_metadata(event_type: str, raw_meta) -> dict | None:
     """Validate client beacon event_type + metadata against the strict allowlist."""
+    if event_type == FunnelEvent.EVENT_RESUME_PRINT:
+        if raw_meta is None:
+            return {}
+        if not isinstance(raw_meta, dict):
+            return None
+        cleaned: dict[str, str] = {}
+        for key, val in raw_meta.items():
+            allowed = _RESUME_PRINT_ALLOWED_KEYS.get(key)
+            if allowed is None:
+                return None
+            if val is None:
+                continue
+            if not isinstance(val, str) or val not in allowed:
+                return None
+            cleaned[key] = val
+        return cleaned
+
     spec = CLIENT_ALLOWED_METADATA.get(event_type)
     if spec is None:
         return None
