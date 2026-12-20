@@ -113,8 +113,10 @@ steps:
       # comma-holding values survive (see GCP_DEPLOYMENT_GUIDE §15).
       # DEMO_FIXTURE_MODE is intentionally absent: dev scaffolding, forbidden
       # in production by settings.py (S1-02).
+      # TELEMETRY_EXCLUDED_IP_HASHES is the owner's monthly salted ip_hash
+      # (not a secret or raw IP); rotate on the 1st of each month as needed.
       - '--set-env-vars'
-      - '^@^ENVIRONMENT=production@GOOGLE_CLOUD_PROJECT=$PROJECT_ID@CLOUD_SQL_CONNECTION_NAME=$PROJECT_ID:us-east1:danielmherman-db@GS_BUCKET_NAME=danielmherman-media@ALLOWED_HOSTS=danielmherman.com,www.danielmherman.com,.run.app@CSRF_TRUSTED_ORIGINS=https://danielmherman.com,https://www.danielmherman.com@DEMO_AGENT_URL=https://agent-jamycsjjzq-ue.a.run.app@LANGFUSE_UI_URL=https://observability.danielmherman.com@LANGFUSE_HOST=https://observability.danielmherman.com'
+      - '^@^ENVIRONMENT=production@GOOGLE_CLOUD_PROJECT=$PROJECT_ID@CLOUD_SQL_CONNECTION_NAME=$PROJECT_ID:us-east1:danielmherman-db@GS_BUCKET_NAME=danielmherman-media@ALLOWED_HOSTS=danielmherman.com,www.danielmherman.com,.run.app@CSRF_TRUSTED_ORIGINS=https://danielmherman.com,https://www.danielmherman.com@DEMO_AGENT_URL=https://agent-jamycsjjzq-ue.a.run.app@LANGFUSE_UI_URL=https://observability.danielmherman.com@LANGFUSE_HOST=https://observability.danielmherman.com@TELEMETRY_EXCLUDED_IP_HASHES=6aea63faef361798'
       # The two Langfuse credentials are MOUNTED, not written here: the site reads
       # them the way the agent does, from the same two project secrets, so a public
       # key never enters this file or a revision's environment literals. The host is
