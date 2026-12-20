@@ -702,6 +702,22 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(dict(summary['device_breakdown']), {'desktop': 1, 'mobile': 1})
         self.assertEqual(dict(summary['login_device_breakdown']), {'mobile': 2})
 
+    def test_robots_txt_disallows_auth_demo_telemetry_and_omits_admin_path(self):
+        FunnelEvent.objects.all().delete()
+        resp = self.client.get('/robots.txt', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('text/plain', resp['Content-Type'])
+        body = resp.content.decode('utf-8')
+        self.assertIn('User-agent: *', body)
+        self.assertIn('Disallow: /accounts/', body)
+        self.assertIn('Disallow: /demo/', body)
+        self.assertIn('Disallow: /telemetry/', body)
+        self.assertNotIn(settings.ADMIN_PATH, body)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        head_resp = self.client.head('/robots.txt', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(head_resp.status_code, 200)
+
     def test_admin_funnel_daily_trend_normalized_sources_and_recent_sessions(self):
         # Day 1 (Nov 15 NY): bounce visitor on /, plus LinkedIn visitor who reads ECC & clicks GitHub.
         d1_bounce = datetime(2026, 11, 15, 15, 0, tzinfo=UTC)
