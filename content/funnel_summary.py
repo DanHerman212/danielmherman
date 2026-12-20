@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.apps import apps
+from django.conf import settings
 from django.db.models import Count, Max, Q, Sum
 from django.utils import timezone
 
@@ -527,10 +528,95 @@ def _build_recent_sessions(qs, limit: int = 20) -> list[dict]:
     return sessions
 
 
-def build_funnel_summary(resolved_range: dict) -> dict:
+def _detect_burst_bot_hashes(
+    qs,
+    min_distinct_paths: int = 5,
+    window_seconds: int = 60,
+) -> set[str]:
+    """Flag unauthenticated IPs hitting >=5 distinct paths in 60s without JS beacons."""
+    candidate_hashes = set(
+        qs.filter(is_authenticated=False)
+        .values('ip_hash')
+        .annotate(path_count=Count('path', distinct=True))
+        .filter(path_count__gte=min_distinct_paths)
+        .values_list('ip_hash', flat=True)
+    )
+    if not candidate_hashes:
+        return set()
+
+    human_hashes: set[str] = set()
+    beacon_rows = qs.filter(
+        ip_hash__in=candidate_hashes,
+        event_type__in=[
+            FunnelEvent.EVENT_VIDEO_PLAY,
+            FunnelEvent.EVENT_OUTBOUND_CLICK,
+            FunnelEvent.EVENT_RESUME_PRINT,
+        ],
+    ).values_list('ip_hash', 'event_type', 'metadata')
+    for ip_hash, event_type, meta in beacon_rows:
+        if event_type in (FunnelEvent.EVENT_VIDEO_PLAY, FunnelEvent.EVENT_OUTBOUND_CLICK):
+            human_hashes.add(ip_hash)
+        elif (
+            event_type == FunnelEvent.EVENT_RESUME_PRINT
+            and isinstance(meta, dict)
+            and meta.get('source') == 'button_click'
+        ):
+            human_hashes.add(ip_hash)
+
+    check_hashes = candidate_hashes - human_hashes
+    if not check_hashes:
+        return set()
+
+    bot_hashes: set[str] = set()
+    rows = (
+        qs.filter(ip_hash__in=check_hashes)
+        .order_by('ip_hash', 'created_at', 'id')
+        .values_list('ip_hash', 'created_at', 'path')
+    )
+    window_delta = timedelta(seconds=window_seconds)
+    current_ip = None
+    window_events: deque[tuple[datetime, str]] = deque()
+    path_counts: Counter[str] = Counter()
+
+    for ip_hash, created_at, path in rows:
+        if ip_hash != current_ip:
+            current_ip = ip_hash
+            window_events.clear()
+            path_counts.clear()
+        if ip_hash in bot_hashes:
+            continue
+        window_events.append((created_at, path))
+        path_counts[path] += 1
+        while window_events and (created_at - window_events[0][0]) > window_delta:
+            _, old_path = window_events.popleft()
+            path_counts[old_path] -= 1
+            if path_counts[old_path] <= 0:
+                del path_counts[old_path]
+        if len(path_counts) >= min_distinct_paths:
+            bot_hashes.add(ip_hash)
+
+    return bot_hashes
+
+
+def build_funnel_summary(resolved_range: dict, *, include_bots: bool = False) -> dict:
     """Assemble all KPIs, trend SVG, portfolio/demo funnels, sources, and recent sessions."""
     window_key = resolved_range['window']
-    qs = apply_funnel_range(FunnelEvent.objects.all(), resolved_range)
+    base_qs = apply_funnel_range(FunnelEvent.objects.all(), resolved_range)
+    excluded_hashes = getattr(settings, 'TELEMETRY_EXCLUDED_IP_HASHES', frozenset())
+    if excluded_hashes:
+        base_qs = base_qs.exclude(ip_hash__in=excluded_hashes)
+
+    suspected_bot_hashes = _detect_burst_bot_hashes(base_qs)
+    suspected_bot_events = (
+        base_qs.filter(ip_hash__in=suspected_bot_hashes).count()
+        if suspected_bot_hashes
+        else 0
+    )
+    qs = (
+        base_qs
+        if include_bots or not suspected_bot_hashes
+        else base_qs.exclude(ip_hash__in=suspected_bot_hashes)
+    )
 
     page_views_qs = qs.filter(event_type=FunnelEvent.EVENT_PAGE_VIEW)
     demo_filter = (
@@ -577,7 +663,22 @@ def build_funnel_summary(resolved_range: dict) -> dict:
 
     resume_qs = page_views_qs.filter(path='/resume/')
     resume_visitors = resume_qs.values('ip_hash').distinct().count()
-    resume_pdf_downloads = qs.filter(event_type=FunnelEvent.EVENT_RESUME_PRINT).count()
+    resume_print_rows = list(
+        qs.filter(event_type=FunnelEvent.EVENT_RESUME_PRINT).values_list('ip_hash', 'metadata')
+    )
+    button_click_ips: set[str] = set()
+    resume_button_clicks = 0
+    for ip_hash, meta in resume_print_rows:
+        if isinstance(meta, dict) and meta.get('source') == 'button_click':
+            resume_button_clicks += 1
+            button_click_ips.add(ip_hash)
+    resume_direct_fetches = sum(
+        1
+        for ip_hash, meta in resume_print_rows
+        if not (isinstance(meta, dict) and meta.get('source') == 'button_click')
+        and ip_hash not in button_click_ips
+    )
+    resume_pdf_downloads = resume_button_clicks + resume_direct_fetches
     resume_actions = qs.filter(
         event_type__in=[
             FunnelEvent.EVENT_RESUME_LENS_TOGGLE,
@@ -603,6 +704,8 @@ def build_funnel_summary(resolved_range: dict) -> dict:
         'ecc_rate_pct': _pct(ecc_visitors, unique_visitors),
         'resume_visitors': resume_visitors,
         'resume_pdf_downloads': resume_pdf_downloads,
+        'resume_button_clicks': resume_button_clicks,
+        'resume_direct_fetches': resume_direct_fetches,
         'resume_actions': resume_actions,
         'outbound_clicks': outbound_clicks,
         'outbound_visitors': outbound_visitors,
@@ -613,12 +716,17 @@ def build_funnel_summary(resolved_range: dict) -> dict:
         'demo_active_users': demo_funnel['active_users'],
     }
 
+    resume_detail = (
+        f'{resume_button_clicks} button clicks · {resume_direct_fetches} direct PDF fetches'
+        if (resume_button_clicks or resume_direct_fetches)
+        else '0 PDF downloads'
+    )
     portfolio_base = max(unique_visitors, homepage_visitors, 1)
     portfolio_specs = [
         ('Homepage (/)', homepage_visitors, f'{homepage_views} views'),
         ('Played ≥1 Video', video_visitors, _format_counter(video_counts)),
         ('ECC Architecture (/projects/...)', ecc_visitors, f'{ecc_views} views'),
-        ('Resume (/resume/)', resume_visitors, f'{resume_pdf_downloads} PDF downloads'),
+        ('Resume (/resume/)', resume_visitors, resume_detail),
         ('Outbound Clicks', outbound_visitors, _format_counter(outbound_counts)),
     ]
     portfolio_funnel = [
@@ -692,6 +800,9 @@ def build_funnel_summary(resolved_range: dict) -> dict:
         'start_input': resolved_range['start_input'],
         'end_input': resolved_range['end_input'],
         'range_error': resolved_range['range_error'],
+        'include_bots': include_bots,
+        'suspected_bot_ips': len(suspected_bot_hashes),
+        'suspected_bot_events': suspected_bot_events,
         'window_options': [
             {
                 'key': key,

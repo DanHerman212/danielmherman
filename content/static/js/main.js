@@ -59,7 +59,14 @@
     document.addEventListener('click', function (event) {
         var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
         if (!anchor) return;
-        var target = classifyOutboundHref(anchor.getAttribute('href'));
+        var href = anchor.getAttribute('href') || '';
+        if (href === '/resume/pdf/' || href.indexOf('/resume/pdf/?') === 0) {
+            if (window.dmhTrack) {
+                window.dmhTrack('resume_print', { source: 'button_click' });
+            }
+            return;
+        }
+        var target = classifyOutboundHref(href);
         if (target && window.dmhTrack) {
             window.dmhTrack('outbound_click', { target: target });
         }

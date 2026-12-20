@@ -41,6 +41,21 @@
       </div>
     {% endif %}
 
+    {% if telemetry_summary.suspected_bot_ips > 0 %}
+      <div style="margin-bottom: 12px; padding: 7px 12px; border-radius: 5px; border: 1px solid var(--hairline-color, #d1d5db); background: var(--body-bg, #fff); font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+        <span>
+          {% if telemetry_summary.include_bots %}
+            Showing all traffic including <strong>{{ telemetry_summary.suspected_bot_ips }}</strong> suspected burst-crawler IP(s) ({{ telemetry_summary.suspected_bot_events }} events).
+          {% else %}
+            Hiding <strong>{{ telemetry_summary.suspected_bot_ips }}</strong> suspected burst-crawler IP(s) ({{ telemetry_summary.suspected_bot_events }} events).
+          {% endif %}
+        </span>
+        <a href="{{ telemetry_summary.bots_toggle_url }}" style="font-weight: 600; color: var(--link-fg, #447e9b); text-decoration: none;">
+          {% if telemetry_summary.include_bots %}Hide bots{% else %}Show all{% endif %}
+        </a>
+      </div>
+    {% endif %}
+
     {# ---- 1. Headline KPI Cards ---- #}
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-bottom: 14px;">
       <div style="padding: 10px 12px; border: 1px solid var(--hairline-color, #ddd); border-radius: 6px; background: var(--body-bg, #fff);">

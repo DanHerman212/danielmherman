@@ -873,6 +873,208 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(demo_funnel['conversations_started'], 1)
         self.assertEqual(demo_funnel['total_turns'], 3)
 
+    @override_settings(TELEMETRY_REQUIRE_BROWSER_HEADERS=True)
+    def test_browser_header_check_filters_ua_spoofers_without_blocking_content(self):
+        # Missing Accept-Language and Sec-Fetch-* on a modern Chrome UA: served 200, not logged.
+        spoof_home = self.client.get('/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(spoof_home.status_code, 200)
+        spoof_pdf = self.client.get('/resume/pdf/', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(spoof_pdf.status_code, 200)
+        b''.join(spoof_pdf.streaming_content)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        # Missing Sec-Fetch-Mode on Chrome/126 even with Accept-Language: not logged.
+        partial = self.client.get(
+            '/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_ACCEPT_LANGUAGE='en-US,en;q=0.9',
+        )
+        self.assertEqual(partial.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        # Non-navigation Sec-Fetch-Mode (cors): not logged.
+        cors_req = self.client.get(
+            '/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_ACCEPT_LANGUAGE='en-US,en;q=0.9',
+            HTTP_SEC_FETCH_MODE='cors',
+            HTTP_SEC_FETCH_DEST='empty',
+        )
+        self.assertEqual(cors_req.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 0)
+
+        # Full browser navigation headers: logged normally.
+        real = self.client.get(
+            '/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_ACCEPT_LANGUAGE='en-US,en;q=0.9',
+            HTTP_SEC_FETCH_MODE='navigate',
+            HTTP_SEC_FETCH_DEST='document',
+        )
+        self.assertEqual(real.status_code, 200)
+        self.assertEqual(FunnelEvent.objects.count(), 1)
+
+    def test_excluded_owner_ip_hashes_ignored_on_ingest_and_admin_summary(self):
+        owner_ip = '203.0.113.77'
+        owner_hash = hash_client_ip(owner_ip)
+
+        # Seed a historical row from the owner's hash before enabling exclusion.
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/',
+            ip_hash=owner_hash,
+        )
+        FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/',
+            ip_hash='external_visitor1',
+        )
+
+        with override_settings(TELEMETRY_EXCLUDED_IP_HASHES=frozenset({owner_hash})):
+            # Live requests from owner IP return normally but create 0 new events.
+            self.assertEqual(
+                self.client.get('/', HTTP_USER_AGENT=HUMAN_UA, HTTP_X_FORWARDED_FOR=owner_ip).status_code,
+                200,
+            )
+            pdf_resp = self.client.get(
+                '/resume/pdf/',
+                HTTP_USER_AGENT=HUMAN_UA,
+                HTTP_X_FORWARDED_FOR=owner_ip,
+            )
+            self.assertEqual(pdf_resp.status_code, 200)
+            b''.join(pdf_resp.streaming_content)
+            beacon_resp = self.client.post(
+                '/telemetry/event/',
+                data=json.dumps({'event_type': 'video_play', 'path': '/', 'metadata': {'video': 'video_1'}}),
+                content_type='application/json',
+                HTTP_USER_AGENT=HUMAN_UA,
+                HTTP_X_FORWARDED_FOR=owner_ip,
+            )
+            self.assertEqual(beacon_resp.status_code, 204)
+            self.assertEqual(FunnelEvent.objects.count(), 2)
+
+            # Admin summary also hides the historical row from owner_hash.
+            staff = get_user_model().objects.create_superuser(username='admin_excl', email='e@b.com', password='pw')
+            self.client.force_login(staff)
+            resp = self.client.get(f'/{settings.ADMIN_PATH}/content/funnelevent/?window=30d', HTTP_USER_AGENT=HUMAN_UA)
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp.context['telemetry_summary']['kpis']['unique_visitors'], 1)
+
+    def test_resume_pdf_beacon_validation_and_deduped_summary_breakdown(self):
+        # Valid button_click beacon succeeds; tampered source is rejected.
+        ok_resp = self.client.post(
+            '/telemetry/event/',
+            data=json.dumps({
+                'event_type': 'resume_print',
+                'path': '/resume/',
+                'metadata': {'source': 'button_click'},
+            }),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_FORWARDED_FOR='198.51.100.10',
+        )
+        self.assertEqual(ok_resp.status_code, 204)
+
+        bad_resp = self.client.post(
+            '/telemetry/event/',
+            data=json.dumps({
+                'event_type': 'resume_print',
+                'path': '/resume/',
+                'metadata': {'source': 'evil'},
+            }),
+            content_type='application/json',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(bad_resp.status_code, 400)
+
+        # Same IP then hits GET /resume/pdf/ -> should NOT double-count as a direct fetch.
+        pdf_resp = self.client.get(
+            '/resume/pdf/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_FORWARDED_FOR='198.51.100.10',
+        )
+        self.assertEqual(pdf_resp.status_code, 200)
+        b''.join(pdf_resp.streaming_content)
+
+        # Separate IP hits /resume/pdf/ directly -> counted as 1 direct fetch.
+        pdf_direct = self.client.get(
+            '/resume/pdf/',
+            HTTP_USER_AGENT=HUMAN_UA,
+            HTTP_X_FORWARDED_FOR='198.51.100.20',
+        )
+        self.assertEqual(pdf_direct.status_code, 200)
+        b''.join(pdf_direct.streaming_content)
+
+        staff = get_user_model().objects.create_superuser(username='admin_pdf', email='p@b.com', password='pw')
+        self.client.force_login(staff)
+        resp = self.client.get(f'/{settings.ADMIN_PATH}/content/funnelevent/?window=30d', HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(resp.status_code, 200)
+        kpis = resp.context['telemetry_summary']['kpis']
+        self.assertEqual(kpis['resume_button_clicks'], 1)
+        self.assertEqual(kpis['resume_direct_fetches'], 1)
+        self.assertEqual(kpis['resume_pdf_downloads'], 2)
+        self.assertContains(resp, '1 button clicks · 1 direct PDF fetches')
+
+    def test_burst_crawler_suppressed_by_default_with_include_toggle(self):
+        base_ts = datetime(2026, 11, 15, 9, 57, tzinfo=UTC)
+
+        # BFS crawler hits 6 distinct paths within 30 seconds without JS beacons.
+        crawler_paths = ('/', '/privacy/', '/terms/', '/projects/enterprise-clinical-copilot/', '/resume/', '/accounts/login/')
+        for idx, path in enumerate(crawler_paths):
+            ev = FunnelEvent.objects.create(
+                event_type=FunnelEvent.EVENT_PAGE_VIEW,
+                path=path,
+                ip_hash='bfs_crawler_ip01',
+                metadata={'device': 'desktop'},
+            )
+            FunnelEvent.objects.filter(pk=ev.pk).update(created_at=base_ts + timedelta(seconds=idx * 5))
+
+        # Fast human hits 5 paths in 25 seconds BUT emits a real JS video_play beacon -> kept!
+        for idx, path in enumerate(('/', '/projects/enterprise-clinical-copilot/', '/resume/', '/privacy/', '/terms/')):
+            ev = FunnelEvent.objects.create(
+                event_type=FunnelEvent.EVENT_PAGE_VIEW,
+                path=path,
+                ip_hash='fast_human_ip002',
+                metadata={'device': 'desktop'},
+            )
+            FunnelEvent.objects.filter(pk=ev.pk).update(created_at=base_ts + timedelta(seconds=idx * 5))
+        vid = FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_VIDEO_PLAY,
+            path='/',
+            ip_hash='fast_human_ip002',
+            metadata={'video': 'video_1', 'device': 'desktop'},
+        )
+        FunnelEvent.objects.filter(pk=vid.pk).update(created_at=base_ts + timedelta(seconds=30))
+
+        staff = get_user_model().objects.create_superuser(username='admin_bot', email='b@b.com', password='pw')
+        self.client.force_login(staff)
+
+        hidden_resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15', 'end': '2026-11-15'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(hidden_resp.status_code, 200)
+        self.assertContains(hidden_resp, 'Show all')
+        hidden_summary = hidden_resp.context['telemetry_summary']
+        self.assertFalse(hidden_summary['include_bots'])
+        self.assertEqual(hidden_summary['suspected_bot_ips'], 1)
+        self.assertEqual(hidden_summary['suspected_bot_events'], 6)
+        self.assertEqual(hidden_summary['kpis']['unique_visitors'], 1)
+        self.assertIn('bots=include', hidden_summary['bots_toggle_url'])
+
+        shown_resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'start': '2026-11-15', 'end': '2026-11-15', 'bots': 'include'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(shown_resp.status_code, 200)
+        self.assertContains(shown_resp, 'Hide bots')
+        shown_summary = shown_resp.context['telemetry_summary']
+        self.assertTrue(shown_summary['include_bots'])
+        self.assertEqual(shown_summary['kpis']['unique_visitors'], 2)
+        self.assertNotIn('bots=include', shown_summary['bots_toggle_url'])
+
 
 class ShowcaseVideoTests(TestCase):
     """Track 1A: showcase videos redirect to GCS in production and block unknown names."""

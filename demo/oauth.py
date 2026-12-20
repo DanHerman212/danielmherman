@@ -28,6 +28,7 @@ from content.telemetry import (
     client_ip,
     hash_client_ip,
     is_bot_request,
+    is_ip_excluded,
     is_staff_excluded,
     record_funnel_event,
 )
@@ -152,7 +153,7 @@ def oauth_start(request, provider: str):
     if cfg is None:
         raise Http404('Unknown OAuth provider.')
 
-    if not is_bot_request(request) and not is_staff_excluded(request):
+    if not is_bot_request(request) and not is_staff_excluded(request) and not is_ip_excluded(request):
         record_funnel_event(
             request,
             FunnelEvent.EVENT_OAUTH_START,

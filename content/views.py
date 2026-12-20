@@ -30,8 +30,10 @@ from .telemetry import (
     client_ip,
     hash_client_ip,
     is_bot_request,
+    is_ip_excluded,
     is_staff_excluded,
     normalize_path,
+    passes_browser_header_check,
     record_funnel_event,
     sanitize_client_metadata,
 )
@@ -192,8 +194,19 @@ def resume_pdf(request):
     if not _RESUME_PDF_PATH.is_file():
         raise Http404("Resume PDF not found.")
 
-    if request.method == "GET" and not is_bot_request(request) and not is_staff_excluded(request):
-        record_funnel_event(request, FunnelEvent.EVENT_RESUME_PRINT, path="/resume/pdf/")
+    if (
+        request.method == "GET"
+        and not is_bot_request(request)
+        and not is_staff_excluded(request)
+        and not is_ip_excluded(request)
+        and passes_browser_header_check(request)
+    ):
+        record_funnel_event(
+            request,
+            FunnelEvent.EVENT_RESUME_PRINT,
+            path="/resume/pdf/",
+            metadata={"source": "direct_get"},
+        )
 
     file_size = os.path.getsize(_RESUME_PDF_PATH)
     if request.method == "HEAD":
@@ -475,7 +488,7 @@ def telemetry_event(request):
         if not origin_host or not expected_host or origin_host != expected_host:
             return HttpResponse(status=403)
 
-    if is_bot_request(request) or is_staff_excluded(request):
+    if is_bot_request(request) or is_staff_excluded(request) or is_ip_excluded(request):
         return HttpResponse(status=204)
 
     if len(request.body or b'') > TELEMETRY_BEACON_MAX_BYTES:
