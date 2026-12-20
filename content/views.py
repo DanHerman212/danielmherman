@@ -351,6 +351,23 @@ class TermsOfServiceView(TemplateView):
     template_name = 'content/terms.html'
 
 
+_ROBOTS_TXT = "\n".join([
+    "User-agent: *",
+    "Disallow: /accounts/",
+    "Disallow: /demo/",
+    "Disallow: /telemetry/",
+    "",
+])
+
+
+@require_http_methods(["GET", "HEAD"])
+def robots_txt(request):
+    """Instruct compliant crawlers not to queue auth, demo, or beacon routes."""
+    resp = HttpResponse(_ROBOTS_TXT, content_type="text/plain; charset=utf-8")
+    resp["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
 SHOWCASE_VIDEO_FILES = frozenset({
     'video_1.mp4',
     'video_2.mp4',

@@ -70,7 +70,7 @@ class SocialOAuthTests(TestCase):
         self.assertNotContains(resp, 'Continue with Google')
 
     def test_oauth_start_generates_pkce_state_and_logs_telemetry(self):
-        resp = self.client.get(
+        resp = self.client.post(
             reverse('oauth_start', args=['google']),
             HTTP_USER_AGENT=HUMAN_UA,
             HTTP_X_FORWARDED_FOR='203.0.113.55',
@@ -101,7 +101,7 @@ class SocialOAuthTests(TestCase):
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
     def test_google_new_user_provisioning_and_returning_login(self, mock_post, mock_get):
-        start_resp = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+        start_resp = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
         state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
 
         mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-g-1'})
@@ -136,7 +136,7 @@ class SocialOAuthTests(TestCase):
 
         # Returning OAuth user still succeeds even when DEMO_MAX_ACCOUNTS cap is reached
         with override_settings(DEMO_MAX_ACCOUNTS=1):
-            start2 = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+            start2 = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
             state2 = parse_qs(urlparse(start2['Location']).query)['state'][0]
             mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-g-2'})
             mock_get.return_value = _mock_json_response(200, {
@@ -164,7 +164,7 @@ class SocialOAuthTests(TestCase):
         User.objects.create_user('existing_non_staff', password='x')
 
         with override_settings(DEMO_MAX_ACCOUNTS=1):
-            start_resp = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+            start_resp = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
             state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
             mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-cap'})
             mock_get.return_value = _mock_json_response(200, {
@@ -188,7 +188,7 @@ class SocialOAuthTests(TestCase):
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
     def test_state_mismatch_provider_error_and_unverified_google_email_rejected(self, mock_post, mock_get):
-        start_resp = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+        start_resp = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
         state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
 
         # Bad state
@@ -201,7 +201,7 @@ class SocialOAuthTests(TestCase):
         self.assertEqual(SocialAccount.objects.count(), 0)
 
         # Provider decline
-        start2 = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+        start2 = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
         declined = self.client.get(
             reverse('oauth_callback', args=['google']),
             {'error': 'access_denied', 'state': parse_qs(urlparse(start2['Location']).query)['state'][0]},
@@ -211,7 +211,7 @@ class SocialOAuthTests(TestCase):
         self.assertEqual(SocialAccount.objects.count(), 0)
 
         # Unverified Google email
-        start3 = self.client.get(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
+        start3 = self.client.post(reverse('oauth_start', args=['google']), HTTP_USER_AGENT=HUMAN_UA)
         state3 = parse_qs(urlparse(start3['Location']).query)['state'][0]
         mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-unverified'})
         mock_get.return_value = _mock_json_response(200, {
@@ -230,18 +230,18 @@ class SocialOAuthTests(TestCase):
 
     def test_oauth_start_ip_throttling_and_unconfigured_provider(self):
         self.assertEqual(
-            self.client.get(reverse('oauth_start', args=['microsoft'])).status_code,
+            self.client.post(reverse('oauth_start', args=['microsoft'])).status_code,
             404,
         )
 
         with override_settings(OAUTH_START_MAX_PER_WINDOW=3):
             for _ in range(3):
-                r = self.client.get(
+                r = self.client.post(
                     reverse('oauth_start', args=['github']),
                     HTTP_X_FORWARDED_FOR='198.51.100.77',
                 )
                 self.assertEqual(r.status_code, 302)
-            r_limited = self.client.get(
+            r_limited = self.client.post(
                 reverse('oauth_start', args=['github']),
                 HTTP_X_FORWARDED_FOR='198.51.100.77',
             )
@@ -249,7 +249,7 @@ class SocialOAuthTests(TestCase):
             self.assertContains(r_limited, 'Too many sign-in attempts', status_code=429)
 
         with override_settings(OAUTH_GOOGLE_CLIENT_ID='', OAUTH_GOOGLE_CLIENT_SECRET=''):
-            r_unconf = self.client.get(reverse('oauth_start', args=['google']), follow=True)
+            r_unconf = self.client.post(reverse('oauth_start', args=['google']), follow=True)
             self.assertEqual(r_unconf.status_code, 200)
             self.assertContains(r_unconf, 'Google sign-in is not configured in this environment yet.')
 
@@ -268,7 +268,7 @@ class SocialOAuthTests(TestCase):
         self.assertEqual(resp['Location'], reverse('demo:a2ui_console'))
 
     def test_github_oauth_start_pkce_state_and_no_oidc_prompt(self):
-        resp = self.client.get(
+        resp = self.client.post(
             reverse('oauth_start', args=['github']),
             HTTP_USER_AGENT=HUMAN_UA,
             HTTP_X_FORWARDED_FOR='203.0.113.88',
@@ -300,7 +300,7 @@ class SocialOAuthTests(TestCase):
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
     def test_github_new_user_provisioning_private_email_fallback_and_returning_login(self, mock_post, mock_get):
-        start_resp = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+        start_resp = self.client.post(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
         state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
 
         mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-1'})
@@ -330,7 +330,7 @@ class SocialOAuthTests(TestCase):
 
         self.client.logout()
         with override_settings(DEMO_MAX_ACCOUNTS=1):
-            start2 = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+            start2 = self.client.post(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
             state2 = parse_qs(urlparse(start2['Location']).query)['state'][0]
             mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-2'})
             mock_get.side_effect = [
@@ -351,7 +351,7 @@ class SocialOAuthTests(TestCase):
     @patch('demo.oauth.requests.get')
     @patch('demo.oauth.requests.post')
     def test_github_unverified_email_rejected(self, mock_post, mock_get):
-        start_resp = self.client.get(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
+        start_resp = self.client.post(reverse('oauth_start', args=['github']), HTTP_USER_AGENT=HUMAN_UA)
         state = parse_qs(urlparse(start_resp['Location']).query)['state'][0]
 
         mock_post.return_value = _mock_json_response(200, {'access_token': 'tok-gh-unv'})
@@ -376,7 +376,7 @@ class SocialOAuthTests(TestCase):
             self.assertEqual(login_resp.status_code, 200)
             self.assertNotContains(login_resp, 'Continue with GitHub')
 
-            start_resp = self.client.get(reverse('oauth_start', args=['github']), follow=True)
+            start_resp = self.client.post(reverse('oauth_start', args=['github']), follow=True)
             self.assertEqual(start_resp.status_code, 200)
             self.assertContains(start_resp, 'GitHub sign-in is not configured in this environment yet.')
 
@@ -385,7 +385,7 @@ class SocialOAuthTests(TestCase):
             'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) '
             'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
         )
-        start_resp = self.client.get(
+        start_resp = self.client.post(
             reverse('oauth_start', args=['google']),
             HTTP_USER_AGENT=mobile_ua,
         )
@@ -412,3 +412,48 @@ class SocialOAuthTests(TestCase):
             self.assertIn('id="cp-mobile-gate-continue"', html)
             self.assertIn('demo_mobile_gate', html)
             self.assertNotIn('onclick=', html)
+
+    def test_oauth_start_rejects_get_enforces_csrf_and_updates_csp_form_action(self):
+        from django.test import Client
+
+        # GET requests (crawlers following <a href>) must return 405 and log 0 events.
+        for provider in ('google', 'github'):
+            get_resp = self.client.get(
+                reverse('oauth_start', args=[provider]),
+                HTTP_USER_AGENT=HUMAN_UA,
+            )
+            self.assertEqual(get_resp.status_code, 405)
+        self.assertEqual(FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).count(), 0)
+
+        # Login page renders CSRF-protected POST forms, no oauth hrefs, and CSP form-action allows providers.
+        login_resp = self.client.get(f"{reverse('login')}?next=/demo/guide/", HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(login_resp.status_code, 200)
+        login_html = login_resp.content.decode('utf-8')
+        self.assertIn('method="post"', login_html)
+        self.assertIn('name="csrfmiddlewaretoken"', login_html)
+        self.assertIn('name="next" value="/demo/guide/"', login_html)
+        self.assertNotIn('href="/accounts/oauth/', login_html)
+        csp = login_resp.headers.get('Content-Security-Policy', '')
+        self.assertIn("form-action 'self' https://accounts.google.com https://github.com", csp)
+
+        # POST without CSRF token returns 403 and logs 0 events.
+        csrf_client = Client(enforce_csrf_checks=True)
+        missing_csrf = csrf_client.post(
+            reverse('oauth_start', args=['google']),
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(missing_csrf.status_code, 403)
+        self.assertEqual(FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).count(), 0)
+
+        # Valid CSRF-protected POST succeeds and preserves `next` in session.
+        page_resp = csrf_client.get(reverse('login'), HTTP_USER_AGENT=HUMAN_UA)
+        token = page_resp.cookies['csrftoken'].value
+        valid_post = csrf_client.post(
+            reverse('oauth_start', args=['google']),
+            data={'csrfmiddlewaretoken': token, 'next': '/demo/guide/'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(valid_post.status_code, 302)
+        self.assertEqual(urlparse(valid_post['Location']).netloc, 'accounts.google.com')
+        self.assertEqual(csrf_client.session['oauth_pending']['next'], '/demo/guide/')
+        self.assertEqual(FunnelEvent.objects.filter(event_type=FunnelEvent.EVENT_OAUTH_START).count(), 1)

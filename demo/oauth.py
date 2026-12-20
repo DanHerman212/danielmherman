@@ -21,7 +21,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
 from content.models import FunnelEvent
 from content.telemetry import (
@@ -145,7 +145,7 @@ class DemoLoginView(auth_views.LoginView):
         return ctx
 
 
-@require_GET
+@require_POST
 def oauth_start(request, provider: str):
     """Initiate an Authorization Code + PKCE redirect to the selected OAuth provider."""
     cfg = PROVIDERS.get(provider)
@@ -174,7 +174,7 @@ def oauth_start(request, provider: str):
         form = DemoLoginView.form_class(request)
         ctx = {
             'form': form,
-            'next': _safe_next_url(request, request.GET.get('next')),
+            'next': _safe_next_url(request, request.POST.get('next') or request.GET.get('next')),
             'oauth_error': 'Too many sign-in attempts. Please wait a few minutes and try again.',
             **login_oauth_context(),
         }
@@ -184,7 +184,7 @@ def oauth_start(request, provider: str):
     client_id, _ = provider_credentials(provider)
     state = secrets.token_urlsafe(32)
     code_verifier = secrets.token_urlsafe(48)
-    safe_next = _safe_next_url(request, request.GET.get('next'))
+    safe_next = _safe_next_url(request, request.POST.get('next') or request.GET.get('next'))
 
     request.session['oauth_pending'] = {
         'provider': provider,

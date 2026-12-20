@@ -4,6 +4,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path('robots.txt', views.robots_txt, name='robots_txt'),
     path('', views.HomeView.as_view(), name='home'),
     path('category/<str:category>/', views.CategoryView.as_view(), name='category'),
     path('articles/', views.ArticleListView.as_view(), name='articles'),

@@ -359,7 +359,9 @@ CONTENT_SECURITY_POLICY = {
         'frame-src': ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
         'object-src': [NONE],
         'base-uri': [SELF],
-        'form-action': [SELF],
+        # OAuth start forms POST to 'self' and 302-redirect to Google/GitHub;
+        # Chromium CSP3 enforces form-action on form redirect targets.
+        'form-action': [SELF, 'https://accounts.google.com', 'https://github.com'],
         'frame-ancestors': [SELF],
     },
 }
