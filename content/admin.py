@@ -143,9 +143,25 @@ class FunnelEventAdmin(admin.ModelAdmin):
             toggle_get['bots'] = 'include'
         toggle_qs = toggle_get.urlencode()
         summary['bots_toggle_url'] = f'?{toggle_qs}' if toggle_qs else '?'
+        custom_keys = ('window', 'start', 'end', 'bots')
+        top_params = orig_get.copy()
+        for key in list(top_params.keys()):
+            if key not in custom_keys:
+                top_params.pop(key, None)
+
+        for sess in summary['recent_sessions']:
+            sess_params = top_params.copy()
+            sess_params['q'] = sess['ip_hash']
+            sess['events_url'] = f'?{sess_params.urlencode()}#changelist'
+
+        for opt in summary['window_options']:
+            opt['url'] = (
+                f"?window={opt['key']}&bots=include" if include_bots else f"?window={opt['key']}"
+            )
+        summary['reset_url'] = '?window=today&bots=include' if include_bots else '?window=today'
+
         extra['telemetry_summary'] = summary
 
-        custom_keys = ('window', 'start', 'end', 'bots')
         if any(k in orig_get for k in custom_keys):
             cleaned_get = orig_get.copy()
             for k in custom_keys:

@@ -535,7 +535,7 @@ class FunnelTelemetryTests(TestCase):
         staff = User.objects.create_superuser(username='admin_user', email='a@b.com', password='pw')
         self.client.force_login(staff)
 
-        for window in ('7d', '30d', 'all'):
+        for window in ('today', '7d', '30d', 'all'):
             resp = self.client.get(
                 f'/{settings.ADMIN_PATH}/content/funnelevent/?window={window}',
                 HTTP_USER_AGENT=HUMAN_UA,
@@ -757,9 +757,9 @@ class FunnelTelemetryTests(TestCase):
         self.assertContains(resp, 'Portfolio Funnel')
         self.assertContains(resp, 'End-to-End Live Demo Funnel')
         self.assertContains(resp, 'Recent Engaged Sessions')
-        self.assertContains(resp, 'href="?q=li_ip"')
-        self.assertContains(resp, 'href="?q=lnkd_ip"')
-        self.assertNotContains(resp, 'href="?q=bounce_ip"')
+        self.assertContains(resp, 'href="?start=2026-11-15&amp;end=2026-11-16&amp;q=li_ip#changelist"')
+        self.assertContains(resp, 'href="?start=2026-11-15&amp;end=2026-11-16&amp;q=lnkd_ip#changelist"')
+        self.assertNotContains(resp, 'q=bounce_ip')
 
         summary = resp.context['telemetry_summary']
         self.assertEqual(summary['kpis']['unique_visitors'], 3)
@@ -794,6 +794,71 @@ class FunnelTelemetryTests(TestCase):
         self.assertEqual(empty_resp.status_code, 200)
         self.assertContains(empty_resp, 'No visitor activity in selected window.')
         self.assertContains(empty_resp, 'No engaged sessions in selected window.')
+
+    def test_admin_funnel_defaults_to_today_and_preserves_filters_to_changelist(self):
+        from zoneinfo import ZoneInfo
+
+        ny_tz = ZoneInfo('America/New_York')
+        now_ny = timezone.now().astimezone(ny_tz)
+        start_today_ny = now_ny.replace(hour=0, minute=0, second=0, microsecond=0)
+
+        today_ev = FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/resume/',
+            ip_hash='today_ip',
+            metadata={'device': 'desktop'},
+        )
+        FunnelEvent.objects.filter(pk=today_ev.pk).update(created_at=start_today_ny)
+
+        old_ev = FunnelEvent.objects.create(
+            event_type=FunnelEvent.EVENT_PAGE_VIEW,
+            path='/projects/enterprise-clinical-copilot/',
+            ip_hash='older_ip',
+            metadata={'device': 'mobile'},
+        )
+        FunnelEvent.objects.filter(pk=old_ev.pk).update(
+            created_at=now_ny - timedelta(days=3)
+        )
+
+        staff = get_user_model().objects.create_superuser(username='admin_today', email='t@b.com', password='pw')
+        self.client.force_login(staff)
+
+        before_ny = timezone.now().astimezone(ny_tz)
+        resp = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        after_ny = timezone.now().astimezone(ny_tz)
+
+        self.assertEqual(resp.status_code, 200)
+        summary = resp.context['telemetry_summary']
+        self.assertEqual(summary['window'], 'today')
+        self.assertFalse(summary['is_custom'])
+        self.assertTrue(summary['start_input'].endswith('T00:00'))
+        self.assertIn(
+            summary['end_input'],
+            {before_ny.strftime('%Y-%m-%dT%H:%M'), after_ny.strftime('%Y-%m-%dT%H:%M')},
+        )
+        self.assertEqual(summary['kpis']['page_views'], 1)
+        self.assertEqual(resp.context['cl'].result_count, 1)
+
+        resp_preserved = self.client.get(
+            f'/{settings.ADMIN_PATH}/content/funnelevent/',
+            data={'window': '7d', 'bots': 'include'},
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(resp_preserved.status_code, 200)
+        preserved_summary = resp_preserved.context['telemetry_summary']
+        sessions = {s['ip_hash']: s for s in preserved_summary['recent_sessions']}
+        self.assertIn('today_ip', sessions)
+        self.assertEqual(
+            sessions['today_ip']['events_url'],
+            '?window=7d&bots=include&q=today_ip#changelist',
+        )
+        self.assertEqual(preserved_summary['reset_url'], '?window=today&bots=include')
+        self.assertContains(resp_preserved, "var topKeys = ['window', 'start', 'end', 'bots'];")
+        self.assertContains(resp_preserved, "document.getElementById('changelist-search')")
+        self.assertContains(resp_preserved, 'scroll-margin-top: 12px;')
 
     def test_admin_demo_funnel_combines_oauth_quota_and_conversations_excluding_staff(self):
         from django.apps import apps
