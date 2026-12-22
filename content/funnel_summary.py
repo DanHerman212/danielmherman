@@ -14,6 +14,7 @@ from django.utils import timezone
 from .models import FunnelEvent
 
 _FUNNEL_WINDOWS = {
+    'today': ('Today', 0),
     '7d': ('Last 7 Days', 7),
     '30d': ('Last 30 Days', 30),
     'all': ('All Time', None),
@@ -48,7 +49,7 @@ def resolve_funnel_range(params) -> dict:
     """Resolve preset (?window=) or custom (?start=&end=) bounds in New York time."""
     raw_start = params.get('start', '').strip()
     raw_end = params.get('end', '').strip()
-    window_key = params.get('window', '30d').strip()
+    window_key = params.get('window', 'today').strip()
 
     if raw_start or raw_end:
         start_dt, start_err = parse_range_bound(raw_start, is_end=False)
@@ -81,7 +82,25 @@ def resolve_funnel_range(params) -> dict:
         range_error = ''
 
     if window_key not in _FUNNEL_WINDOWS:
-        window_key = '30d'
+        window_key = 'today'
+    if window_key == 'today':
+        now_ny = timezone.now().astimezone(ADMIN_DISPLAY_TZ)
+        start_dt = datetime.combine(now_ny.date(), time.min, tzinfo=ADMIN_DISPLAY_TZ)
+        end_dt = now_ny.replace(second=59, microsecond=999999)
+        label = (
+            f"{start_dt.strftime('%Y-%m-%d %H:%M %Z')} to "
+            f"{now_ny.strftime('%Y-%m-%d %H:%M %Z')}"
+        )
+        return {
+            'window': 'today',
+            'label': label,
+            'start_dt': start_dt,
+            'end_dt': end_dt,
+            'start_input': raw_start if range_error else start_dt.strftime('%Y-%m-%dT%H:%M'),
+            'end_input': raw_end if range_error else now_ny.strftime('%Y-%m-%dT%H:%M'),
+            'is_custom': False,
+            'range_error': range_error,
+        }
     label, days = _FUNNEL_WINDOWS[window_key]
     start_dt = timezone.now() - timedelta(days=days) if days is not None else None
     return {
