@@ -27,7 +27,7 @@ from ..agent_client import (
 )
 from ..conversations import record_answer
 from ..fixtures import fixture_ask
-from ..models import DemoQuota
+from ..models import DemoConfig, DemoQuota
 from . import envelope, intent, runtime
 from .relay import (
     UNAVAILABLE,
@@ -55,6 +55,12 @@ def a2ui_ask(request):
     JSON object it has always been. The browser decides, so a caller that does
     not want progress is unaffected.
     """
+    if not DemoConfig.is_demo_enabled():
+        return JsonResponse(
+            {'error': 'The live demo is currently paused.'},
+            status=503,
+        )
+
     try:
         payload = json.loads(request.body)
     except ValueError:

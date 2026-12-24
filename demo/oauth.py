@@ -33,7 +33,7 @@ from content.telemetry import (
     record_funnel_event,
 )
 
-from .models import Profile, SocialAccount
+from .models import DemoConfig, Profile, SocialAccount
 from .provisioning import can_provision_new_account, provision_demo_quota
 
 logger = logging.getLogger(__name__)
@@ -88,13 +88,17 @@ def is_provider_configured(provider: str) -> bool:
 
 def login_oauth_context() -> dict:
     """Context shared with registration/login.html for social buttons."""
+    config = DemoConfig.get_solo()
     google_ready = is_provider_configured(SocialAccount.PROVIDER_GOOGLE)
     github_ready = is_provider_configured(SocialAccount.PROVIDER_GITHUB)
     return {
+        'demo_enabled': config.demo_enabled,
+        'demo_paused_title': config.paused_title,
+        'demo_paused_message': config.paused_message,
         'google_configured': google_ready,
         'github_configured': github_ready,
-        'show_google': settings.DEBUG or google_ready,
-        'show_github': settings.DEBUG or github_ready,
+        'show_google': config.demo_enabled and (settings.DEBUG or google_ready),
+        'show_github': config.demo_enabled and (settings.DEBUG or github_ready),
         'credit_limit': settings.DEMO_CREDIT_LIMIT,
     }
 
@@ -145,6 +149,11 @@ class DemoLoginView(auth_views.LoginView):
         ctx.update(login_oauth_context())
         return ctx
 
+    def post(self, request, *args, **kwargs):
+        if not DemoConfig.is_demo_enabled():
+            return redirect('login')
+        return super().post(request, *args, **kwargs)
+
 
 @require_POST
 def oauth_start(request, provider: str):
@@ -152,6 +161,9 @@ def oauth_start(request, provider: str):
     cfg = PROVIDERS.get(provider)
     if cfg is None:
         raise Http404('Unknown OAuth provider.')
+
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
 
     if not is_bot_request(request) and not is_staff_excluded(request) and not is_ip_excluded(request):
         record_funnel_event(
@@ -391,6 +403,9 @@ def oauth_callback(request, provider: str):
     cfg = PROVIDERS.get(provider)
     if cfg is None:
         raise Http404('Unknown OAuth provider.')
+
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
 
     if not is_provider_configured(provider):
         messages.info(

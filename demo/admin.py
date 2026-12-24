@@ -1,8 +1,17 @@
 from django.conf import settings
 from django.contrib import admin
+from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Conversation, DemoPatient, DemoQuota, SocialAccount, Turn
+from .models import (
+    Conversation,
+    DemoConfig,
+    DemoPatient,
+    DemoQuota,
+    SocialAccount,
+    Turn,
+)
 
 
 @admin.register(DemoPatient)
@@ -94,3 +103,19 @@ class SocialAccountAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(DemoConfig)
+class DemoConfigAdmin(admin.ModelAdmin):
+    fields = ('demo_enabled', 'paused_title', 'paused_message', 'updated_at')
+    readonly_fields = ('updated_at',)
+
+    def has_add_permission(self, request):
+        return not DemoConfig.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        obj, _ = DemoConfig.objects.get_or_create(pk=1)
+        return redirect(reverse('admin:demo_democonfig_change', args=[obj.pk]))

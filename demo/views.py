@@ -69,7 +69,7 @@ from .ask.telemetry import feedback  # noqa: F401
 from .ask.views import _streaming_ask, a2ui_ask  # noqa: F401
 from .conversations import replay_turns  # noqa: F401
 from .fixtures import SLASH_COMMANDS
-from .models import Conversation, DemoPatient, DemoQuota, Profile
+from .models import Conversation, DemoConfig, DemoPatient, DemoQuota, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +83,8 @@ logger = logging.getLogger(__name__)
 @require_GET
 def landing(request):
     """Retired /demo/ front door: route directly to Live Console or OAuth Sign In."""
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
     if request.user.is_authenticated:
         return redirect('demo:a2ui_console')
     console_url = reverse('demo:a2ui_console')
@@ -97,6 +99,8 @@ def a2ui_console(request):
     No patient list is passed. The redesign moves patient selection into the ask
     bar as an `@` command, so handing the page every patient would be the legacy
     rail rebuilt rather than a step away from it."""
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
     initial_patient = None
     raw_patient = request.GET.get('patient', '').strip()
     if raw_patient:

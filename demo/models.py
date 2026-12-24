@@ -12,11 +12,14 @@ script, and any bug report that refers to a patient by name.
 """
 
 import logging
+import threading
+import time
 from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
 from django.db.models import F
+from django.db.utils import OperationalError, ProgrammingError
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -496,4 +499,97 @@ class SocialAccount(models.Model):
 
     def __str__(self):
         return f'{self.provider}:{self.email or self.provider_uid} -> {self.user}'
+
+
+_DEMO_CONFIG_CACHE_TTL_SECONDS = 15.0
+_demo_config_cache_lock = threading.Lock()
+_demo_config_cache_value = None
+_demo_config_cache_expires_at = 0.0
+
+
+class DemoConfig(models.Model):
+    """Singleton runtime flag controlling public live-demo availability."""
+
+    DEFAULT_PAUSED_TITLE = 'Live Demo Temporarily Paused'
+    DEFAULT_PAUSED_MESSAGE = (
+        'The live Enterprise Clinical Copilot demo is currently offline to '
+        'conserve cloud compute. You can still watch the interactive workflow '
+        'previews on the homepage, explore the 12-layer architecture and '
+        'evaluation benchmarks, or email dan@danielmherman.com to request a '
+        'live walkthrough.'
+    )
+
+    demo_enabled = models.BooleanField(
+        default=True,
+        help_text=(
+            'Uncheck to pause the live demo, hide entrypoints across the '
+            'site, and disable social OAuth sign-in.'
+        ),
+    )
+    paused_title = models.CharField(
+        max_length=120,
+        default=DEFAULT_PAUSED_TITLE,
+        help_text='Heading displayed on /accounts/login/ while the demo is paused.',
+    )
+    paused_message = models.TextField(
+        default=DEFAULT_PAUSED_MESSAGE,
+        help_text='Message displayed on /accounts/login/ while the demo is paused.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'demo availability'
+        verbose_name_plural = 'demo availability'
+
+    def __str__(self):
+        return 'Live Demo: Enabled' if self.demo_enabled else 'Live Demo: Paused'
+
+    @classmethod
+    def clear_cache(cls) -> None:
+        """Invalidate the process-local production cache."""
+        global _demo_config_cache_value, _demo_config_cache_expires_at
+        with _demo_config_cache_lock:
+            _demo_config_cache_value = None
+            _demo_config_cache_expires_at = 0.0
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+        type(self).clear_cache()
+
+    def delete(self, *args, **kwargs):
+        super().delete(*args, **kwargs)
+        type(self).clear_cache()
+
+    @classmethod
+    def get_solo(cls) -> 'DemoConfig':
+        """Return the singleton DemoConfig, using a short TTL cache in production."""
+        global _demo_config_cache_value, _demo_config_cache_expires_at
+        if settings.IS_PRODUCTION:
+            now = time.monotonic()
+            with _demo_config_cache_lock:
+                if _demo_config_cache_value is not None and now < _demo_config_cache_expires_at:
+                    return _demo_config_cache_value
+
+        default_config = cls(
+            pk=1,
+            demo_enabled=True,
+            paused_title=cls.DEFAULT_PAUSED_TITLE,
+            paused_message=cls.DEFAULT_PAUSED_MESSAGE,
+        )
+        try:
+            config = cls.objects.filter(pk=1).first() or default_config
+        except (OperationalError, ProgrammingError):
+            return default_config
+
+        if settings.IS_PRODUCTION:
+            with _demo_config_cache_lock:
+                _demo_config_cache_value = config
+                _demo_config_cache_expires_at = time.monotonic() + _DEMO_CONFIG_CACHE_TTL_SECONDS
+        return config
+
+    @classmethod
+    def is_demo_enabled(cls) -> bool:
+        """True when the public live demo and social OAuth sign-in are enabled."""
+        return bool(cls.get_solo().demo_enabled)
 

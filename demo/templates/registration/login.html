@@ -6,10 +6,10 @@ Offers Google & GitHub self-service OAuth only (with 20 request credits).
 Issued/staff Django password login lives separately at /accounts/staff-login/.
 {% endcomment %}
 
-{% block title %}Sign in | Enterprise Clinical Copilot{% endblock %}
+{% block title %}{% if demo_enabled %}Sign in{% else %}Live Demo Paused{% endif %} | Enterprise Clinical Copilot{% endblock %}
 
 {% block content %}
-{% include "demo/partials/desktop_only_gate.html" %}
+{% if demo_enabled %}{% include "demo/partials/desktop_only_gate.html" %}{% endif %}
 <div class="cp cp-auth">
 
   <header class="cp-head">
@@ -31,6 +31,7 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
     </div>
 
     <div class="cp-auth-card">
+      {% if demo_enabled %}
       {% if oauth_error %}
       <p class="cp-auth-error" role="alert">{{ oauth_error }}</p>
       {% endif %}
@@ -83,6 +84,20 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
         By continuing, you agree to the <a href="{% url 'terms' %}">Terms of Service</a> and
         <a href="{% url 'privacy' %}">Privacy Policy</a>.
       </p>
+      {% else %}
+      <div class="cp-auth-paused" role="status">
+        <span class="cp-auth-paused-badge">Offline</span>
+        <h1 class="cp-auth-paused-title">{{ demo_paused_title }}</h1>
+        <p class="cp-auth-paused-body">{{ demo_paused_message }}</p>
+        <div class="cp-auth-paused-actions">
+          <a class="cp-oauth-btn" href="{% url 'home' %}">Watch Workflow Previews</a>
+          <a class="cp-oauth-btn" href="/projects/enterprise-clinical-copilot/">Explore Architecture &amp; Benchmarks</a>
+        </div>
+        <p class="cp-oauth-note">
+          Need a live walkthrough? Email <a href="mailto:dan@danielmherman.com">dan@danielmherman.com</a>.
+        </p>
+      </div>
+      {% endif %}
     </div>
   </main>
 
@@ -90,5 +105,7 @@ Issued/staff Django password login lives separately at /accounts/staff-login/.
 {% endblock %}
 
 {% block extra_js %}
+{% if demo_enabled %}
 <script src="{% static 'js/demo_mobile_gate.js' %}?v=1"></script>
+{% endif %}
 {% endblock %}
