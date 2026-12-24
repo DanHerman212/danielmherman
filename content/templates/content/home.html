@@ -461,6 +461,7 @@
             </button>
         </div>
 
+        {% if demo_enabled %}
         <!-- Layer 5: Slim Post-Video Live System Conversion Strip -->
         <div class="cc-demo-cta-strip">
             <p class="cc-demo-cta-copy">
@@ -470,6 +471,7 @@
                 <a href="{% url 'demo:landing' %}" class="cc-nav-demo-btn">Try Live Demo</a>
             </div>
         </div>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

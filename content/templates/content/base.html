@@ -45,7 +45,9 @@
 
             <!-- Global Action + Hamburger Menu Trigger -->
             <div class="cc-header-actions">
+                {% if demo_enabled %}
                 <a class="cc-nav-demo-btn" href="{% url 'demo:landing' %}">Try Live Demo</a>
+                {% endif %}
                 <div id="nav-menu-container" class="cc-menu-anchor">
                     <button id="nav-hamburger-btn" type="button" class="cc-hamburger-btn"
                             aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-dropdown-menu">
@@ -56,7 +58,9 @@
                     <nav id="nav-dropdown-menu" class="cc-dropdown-menu is-hidden" aria-label="Primary navigation">
                         <a class="cc-dropdown-item" href="/projects/enterprise-clinical-copilot/">Application Overview &amp; Architecture</a>
                         <a class="cc-dropdown-item" href="{% url 'resume' %}">Resume</a>
+                        {% if demo_enabled %}
                         <a class="cc-dropdown-item cc-dropdown-item-demo" href="{% url 'demo:landing' %}">Live Demo</a>
+                        {% endif %}
                     </nav>
                 </div>
             </div>
@@ -85,7 +89,7 @@
      ===================================================================== -->
 <footer class="cc-footer">
     <div class="cc-container cc-footer-inner">
-        <div class="cc-footer-eyebrow">Direct Contact &amp; Demo Access</div>
+        <div class="cc-footer-eyebrow">{% if demo_enabled %}Direct Contact &amp; Demo Access{% else %}Direct Contact{% endif %}</div>
         <a href="mailto:dan@danielmherman.com" class="cc-footer-email">
             <i class="far fa-envelope cc-footer-email-icon" aria-hidden="true"></i>
             <span>dan@danielmherman.com</span>

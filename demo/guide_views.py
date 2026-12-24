@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.views.decorators.http import require_GET
 
-from .models import DemoPatient, Profile
+from .models import DemoConfig, DemoPatient, Profile
 
 STARTER_PATIENT_GUIDANCE = (
     (90000005, 'Try /ehr for readmission risk, TreeSHAP drivers, and PubMed benchmark'),
@@ -146,6 +146,8 @@ def _guide_interactive_data():
 @require_GET
 def guide(request):
     """The Demo User Guide built from the verified interactive prototype."""
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
     profile = Profile.for_user(request.user)
     if not profile.guide_onboarding_dismissed:
         profile.guide_onboarding_dismissed = True
@@ -163,6 +165,8 @@ def guide(request):
 @require_GET
 def patient_directory(request):
     """Searchable directory of all synthetic cohort patients with 1-click launch."""
+    if not DemoConfig.is_demo_enabled():
+        return redirect('login')
     patients = list(DemoPatient.objects.all().order_by('display_name'))
     by_id = {p.hadm_id: p for p in patients}
 
