@@ -48,8 +48,11 @@ def _count_pdf_pages(pdf_bytes: bytes) -> int:
     return len(re.findall(rb"/Type\s*/Page\b", pdf_bytes))
 
 
-def build_resume_pdf(output_path: Path = OUTPUT_PDF) -> Path:
+def build_resume_pdf(output_path: Path = OUTPUT_PDF, phone: str | None = None) -> Path:
     resume_data = json.loads(RESUME_JSON.read_text(encoding="utf-8"))
+    if phone:
+        # Application copy only: the public PDF and resume_data.json never carry a phone number.
+        resume_data["header"]["phone"] = phone
     engine = Engine(autoescape=True)
     template = engine.from_string(PDF_TEMPLATE.read_text(encoding="utf-8"))
     rendered_html = template.render(Context({"resume": resume_data}))
@@ -85,4 +88,12 @@ def build_resume_pdf(output_path: Path = OUTPUT_PDF) -> Path:
 
 
 if __name__ == "__main__":
-    build_resume_pdf()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--phone", help="Add a phone number (application copy only).")
+    parser.add_argument("--output", type=Path, default=OUTPUT_PDF, help="Output PDF path.")
+    args = parser.parse_args()
+    if args.phone and args.output.resolve() == OUTPUT_PDF.resolve():
+        parser.error("--phone requires --output outside the public static path.")
+    build_resume_pdf(args.output, phone=args.phone)
