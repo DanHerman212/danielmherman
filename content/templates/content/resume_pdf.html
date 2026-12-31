@@ -6,7 +6,7 @@
     <style>
         @page {
             size: letter;
-            margin: 0.46in 0.56in;
+            margin: 0.38in 0.5in;
         }
 
         * {
@@ -21,8 +21,8 @@
             color: #0f172a;
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             font-variant-ligatures: none;
-            font-size: 9.4pt;
-            line-height: 1.42;
+            font-size: 9.1pt;
+            line-height: 1.32;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -33,7 +33,7 @@
         }
 
         .pdf-header {
-            padding-bottom: 8pt;
+            padding-bottom: 6pt;
             border-bottom: 1.4pt solid #0f172a;
             margin-bottom: 10pt;
         }
@@ -65,7 +65,7 @@
         }
 
         .pdf-section {
-            margin-bottom: 9.5pt;
+            margin-bottom: 7pt;
         }
 
         .pdf-section:last-child {
@@ -73,7 +73,7 @@
         }
 
         .pdf-section-label {
-            margin: 0 0 6pt;
+            margin: 0 0 4pt;
             padding-bottom: 2.5pt;
             border-bottom: 0.75pt solid #cbd5e1;
             font-size: 8.5pt;
@@ -88,42 +88,54 @@
         .pdf-summary {
             margin: 0;
             color: #1e293b;
-            font-size: 9.4pt;
-            line-height: 1.44;
+            font-size: 9.1pt;
+            line-height: 1.34;
         }
 
-        .pdf-skills {
-            width: 100%;
-            table-layout: fixed;
-            border-collapse: collapse;
-        }
-
-        .pdf-skill-col-cat {
-            width: 168pt;
-        }
-
-        .pdf-skill-cat {
-            text-align: left;
-            vertical-align: top;
-            padding: 2.5pt 14pt 2.5pt 0;
-            font-size: 9pt;
-            font-weight: 700;
-            line-height: 1.4;
-            color: #0f172a;
-            white-space: nowrap;
-        }
-
-        .pdf-skill-items {
-            vertical-align: top;
-            padding: 2.5pt 0;
+        .pdf-skill-row {
+            margin: 0 0 2pt;
             font-size: 9pt;
             line-height: 1.4;
             color: #1e293b;
-            overflow-wrap: break-word;
+        }
+
+        .pdf-skill-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .pdf-skill-cat {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .pdf-project-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12pt;
+            margin-top: 5pt;
+        }
+
+        .pdf-project-name {
+            margin: 0;
+            font-size: 9.6pt;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .pdf-project-links {
+            font-weight: 500;
+            font-size: 8.8pt;
+            color: #475569;
+        }
+
+        .pdf-project-links .sep {
+            margin: 0 4pt;
+            color: #94a3b8;
         }
 
         .pdf-role {
-            margin-bottom: 7.5pt;
+            margin-bottom: 5pt;
             break-inside: avoid;
             page-break-inside: avoid;
         }
@@ -159,6 +171,11 @@
             color: #475569;
         }
 
+        .pdf-role-company-inline {
+            font-weight: 600;
+            color: #334155;
+        }
+
         .pdf-role-period {
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-size: 8.3pt;
@@ -177,12 +194,12 @@
             margin: 2pt 0 0;
             padding-left: 14pt;
             color: #1e293b;
-            font-size: 9.2pt;
-            line-height: 1.42;
+            font-size: 8.9pt;
+            line-height: 1.32;
         }
 
         .pdf-bullets li + li {
-            margin-top: 2.25pt;
+            margin-top: 1.5pt;
         }
     </style>
 </head>
@@ -192,6 +209,10 @@
         <p class="pdf-title">{{ resume.header.title }} &middot; {{ resume.header.location }}</p>
         <div class="pdf-contact">
             <a href="mailto:{{ resume.header.email }}">{{ resume.header.email }}</a>
+            {% if resume.header.phone %}
+            <span class="sep">&middot;</span>
+            <span>{{ resume.header.phone }}</span>
+            {% endif %}
             <span class="sep">&middot;</span>
             <a href="{{ resume.header.website }}">{{ resume.header.website_label }}</a>
             <span class="sep">&middot;</span>
@@ -207,25 +228,14 @@
     </section>
 
     <section class="pdf-section">
-        <h2 class="pdf-section-label">Technical Skills</h2>
-        <table class="pdf-skills">
-            <colgroup>
-                <col class="pdf-skill-col-cat">
-                <col class="pdf-skill-col-items">
-            </colgroup>
-            <tbody>
-                {% for row in resume.skills %}
-                <tr>
-                    <th scope="row" class="pdf-skill-cat">{{ row.category }}</th>
-                    <td class="pdf-skill-items">{{ row.items }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <h2 class="pdf-section-label">Skills</h2>
+        {% for row in resume.skills %}
+        <p class="pdf-skill-row"><span class="pdf-skill-cat">{{ row.category }}:</span> {{ row.items }}</p>
+        {% endfor %}
     </section>
 
     <section class="pdf-section">
-        <h2 class="pdf-section-label">Experience</h2>
+        <h2 class="pdf-section-label">{{ resume.experience_heading }}</h2>
         {% for role in resume.experience %}
         <article class="pdf-role{% if not role.bullets %} pdf-role-compact{% endif %}">
             <div class="pdf-role-head">
@@ -242,6 +252,19 @@
             {% if role.description %}
             <p class="pdf-role-desc">{{ role.description }}</p>
             {% endif %}
+            {% if role.project %}
+            <div class="pdf-project-head">
+                <h4 class="pdf-project-name">{{ role.project.name }}
+                    <span class="pdf-project-links">
+                        <span class="sep">&middot;</span>
+                        <a href="{{ role.project.site_url }}">{{ role.project.site_label }}</a>
+                        <span class="sep">&middot;</span>
+                        <a href="{{ role.project.repo_url }}">{{ role.project.repo_label }}</a>
+                    </span>
+                </h4>
+                <div class="pdf-role-period">{{ role.project.period }}</div>
+            </div>
+            {% endif %}
             {% if role.bullets %}
             <ul class="pdf-bullets">
                 {% for bullet in role.bullets %}
@@ -253,19 +276,22 @@
         {% endfor %}
     </section>
 
+    {% if resume.career_break %}
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">{{ resume.career_break.heading }}</h2>
+        <div class="pdf-role-head">
+            <h3 class="pdf-role-title">{{ resume.career_break.role }}</h3>
+            <div class="pdf-role-period">{{ resume.career_break.period }}</div>
+        </div>
+    </section>
+    {% endif %}
+
     <section class="pdf-section">
         <h2 class="pdf-section-label">{{ resume.prior_experience_heading }}</h2>
         {% for role in resume.prior_experience %}
         <article class="pdf-role">
             <div class="pdf-role-head">
-                <div>
-                    <h3 class="pdf-role-title">{{ role.role }}</h3>
-                    {% if role.company %}
-                    <div class="pdf-role-company">
-                        {{ role.company }}{% if role.location %} &middot; {{ role.location }}{% endif %}
-                    </div>
-                    {% endif %}
-                </div>
+                <h3 class="pdf-role-title">{{ role.role }}{% if role.company %}<span class="pdf-role-company-inline">, {{ role.company }}</span>{% endif %}</h3>
                 <div class="pdf-role-period">{{ role.period }}</div>
             </div>
             {% if role.bullets %}
@@ -278,5 +304,14 @@
         </article>
         {% endfor %}
     </section>
+
+    {% if resume.training %}
+    <section class="pdf-section">
+        <h2 class="pdf-section-label">{{ resume.training_heading }}</h2>
+        {% for row in resume.training %}
+        <p class="pdf-skill-row"><span class="pdf-skill-cat">{{ row.provider }}:</span> {{ row.items }}</p>
+        {% endfor %}
+    </section>
+    {% endif %}
 </body>
 </html>

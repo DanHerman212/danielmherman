@@ -60,3 +60,6 @@ static/spikes/
 
 # Local showcase videos — hosted on Cloud Storage (gs://danielmherman-media/videos/) in production
 content/static/videos/
+
+# Private resume application copy (contains phone number), never commit
+.private/

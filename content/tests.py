@@ -1226,45 +1226,37 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertNotIn('three calendar decades', raw_text.lower())
         self.assertNotIn('tier 2 bank launch', raw_text.lower())
         self.assertEqual(raw_text.lower().count('caregiving'), 1)
-        self.assertEqual(raw_text.lower().count('newborn daughter'), 1)
-        for leak in ('his newborn', 'my newborn', 'dan designs', 'he enforces', '\u2014'):
+        for leak in (
+            'his newborn', 'my newborn', 'dan designs', 'he enforces', '\u2014', '\u2013',
+            'llc', 'consulting', '13 years', 'blind', 'solo architect', '12-layer',
+        ):
             self.assertNotIn(leak, raw_text.lower())
 
         data = json.loads(raw_text)
         self.assertNotIn('domains', data)
         self.assertNotIn('education', data)
-        self.assertEqual(data['header']['title'], 'Full Stack Machine Learning & AI Engineer')
+        self.assertNotIn('phone', data['header'])
+        self.assertEqual(data['header']['title'], 'AI/ML Engineer')
 
         skills_by_cat = {row['category']: row['items'] for row in data['skills']}
-        self.assertIn('Languages', skills_by_cat)
-        self.assertTrue(skills_by_cat['Languages'].startswith('Python, SQL'))
-        for token in ('PyTorch', 'TensorFlow', 'Deep Learning (CNNs, RNNs, Transformers)'):
-            self.assertIn(token, skills_by_cat['ML & Agentic AI'])
-        for token in ('Dataflow (Apache Beam)', 'Pub/Sub', 'Bigtable', 'Firestore (Firebase)'):
-            self.assertIn(token, skills_by_cat['Data & Streaming (GCP)'])
-        for token in (
-            'Vertex AI / Gemini Enterprise Agent Platform (Model Garden, Custom Prediction Routines)',
-            'Compute Engine (GCE)',
-        ):
-            self.assertIn(token, skills_by_cat['Cloud & MLOps (GCP)'])
+        self.assertEqual(list(skills_by_cat), ['Languages', 'AI & ML', 'Google Cloud', 'Engineering'])
+        self.assertEqual(skills_by_cat['Languages'], 'Python, SQL')
+        for token in ('LangGraph', 'MCP (FastMCP)', 'Gemini', 'XGBoost', 'PyTorch', 'TensorFlow'):
+            self.assertIn(token, skills_by_cat['AI & ML'])
+        for token in ('Vertex AI', 'Pub/Sub', 'Dataflow', 'Bigtable', 'Firestore'):
+            self.assertIn(token, skills_by_cat['Google Cloud'])
+        for token in ('Terraform', 'GitHub Actions', 'SSE (Server-Sent Events)'):
+            self.assertIn(token, skills_by_cat['Engineering'])
 
         exp_periods = [role.get('period') for role in data['experience']]
         prior_periods = [role.get('period') for role in data['prior_experience']]
-        self.assertIn('April 2024 - Present', exp_periods)
-        self.assertIn('2023 - March 2024', exp_periods)
-        self.assertIn('November 2019 - October 2022', exp_periods)
-        self.assertIn('August 2017 - October 2019', prior_periods)
-        self.assertIn('November 2014 - January 2016', prior_periods)
-        self.assertIn('December 2006 - March 2012', prior_periods)
-
-        transition = next(r for r in data['experience'] if r.get('period') == '2023 - March 2024')
-        self.assertEqual(
-            transition['description'],
-            'Full-time self-directed transition into machine learning, data engineering, '
-            'and cloud systems architecture, building end-to-end Python/GCP pipelines '
-            'including Compute Engine (GCE) ingestion into Pub/Sub and Dataflow '
-            '(Apache Beam) streaming into BigQuery, Bigtable, and Firestore.',
-        )
+        self.assertEqual(exp_periods, ['2023 - Present'])
+        self.assertEqual(data['experience'][0]['project']['name'], 'Enterprise Clinical Copilot')
+        self.assertEqual(data['experience'][0]['project']['period'], '2026')
+        self.assertEqual(data['career_break']['period'], '2019 - 2022')
+        self.assertEqual(prior_periods, ['2017 - 2019', '2013 - 2016', '2006 - 2012'])
+        self.assertEqual(data['prior_experience_heading'], 'Enterprise Sales')
+        self.assertEqual(len(data['training']), 4)
 
         all_bullets = [
             bullet
@@ -1272,8 +1264,7 @@ class ResumeDataIntegrityTests(TestCase):
             for bullet in role.get('bullets', [])
         ]
         joined = '\n'.join(all_bullets)
-        self.assertNotIn('Global ALB/Cloud CDN/Cloud Armor edge protection', joined)
-        for metric in ('$25M', '$4.5M', '$26M', '0.328', '95.7%', '99.2%'):
+        for metric in ('$25M', '$4.5M', '$26M', '0.328', '29 of 30', '5.45s'):
             self.assertIn(metric, joined)
 
     def test_resume_page_is_flat_single_column_with_download_pdf_link(self):
@@ -1294,27 +1285,27 @@ class ResumeDataIntegrityTests(TestCase):
         self.assertNotIn('resume.js', html)
 
         for expected in (
-            'Full Stack Machine Learning &amp; AI Engineer',
+            'AI/ML Engineer',
             'Download PDF',
             'href="/resume/pdf/"',
-            'Technical Skills',
+            'Skills',
             'Python, SQL',
-            'PyTorch',
-            'TensorFlow',
-            'Deep Learning (CNNs, RNNs, Transformers)',
-            'Data &amp; Streaming (GCP)',
-            'Dataflow (Apache Beam)',
-            'Pub/Sub',
-            'Bigtable',
-            'Firestore (Firebase)',
-            'Model Garden',
-            'Gemini Enterprise Agent Platform',
-            'Prior Enterprise GTM &amp; Revenue Leadership',
+            'Engineering Experience',
+            'Independent AI/ML Engineering',
+            'Enterprise Clinical Copilot',
+            'https://github.com/DanHerman212/enterprise_clinical_copilot',
+            'Career Break',
+            'Family caregiving',
+            'Enterprise Sales',
+            'Training &amp; Certifications',
+            'CITI Program',
             'danielmherman.com',
             'linkedin.com/in/danherman',
             'github.com/DanHerman212',
         ):
             self.assertIn(expected, res_section)
+        for removed in ('Data Science Consulting', 'Prior Enterprise GTM', 'Technical Skills'):
+            self.assertNotIn(removed, res_section)
 
     def test_resume_pdf_endpoint_serves_valid_pdf_and_tracks_human_download(self):
         FunnelEvent.objects.all().delete()

@@ -1,7 +1,7 @@
 {
   "header": {
     "name": "Dan Herman",
-    "title": "Full Stack Machine Learning & AI Engineer",
+    "title": "AI/ML Engineer",
     "location": "New York, NY",
     "email": "dan@danielmherman.com",
     "website": "https://danielmherman.com",
@@ -11,90 +11,99 @@
     "linkedin": "https://www.linkedin.com/in/danherman/",
     "linkedin_label": "linkedin.com/in/danherman"
   },
-  "summary": "Full Stack Machine Learning & AI Engineer building production agentic systems, calibrated predictive models, and reproducible GCP platforms. Solo architect of the 12-layer Enterprise Clinical Copilot, combining bounded LangGraph orchestration, custom Vertex AI prediction routines with TreeSHAP explanations, hybrid retrieval, and automated Terraform/Cloud Build quality gates. Brings a prior track record in regulated enterprise banking and cybersecurity sales leadership, enabling direct translation between clinical/compliance constraints and production system architecture.",
+  "summary": "AI/ML engineer who built and deployed a live clinical decision support app on Google Cloud, combining an agent system, RAG/PubMed retrieval, a custom-trained risk model, and an evaluation suite. Previously sold banking software and cybersecurity services to large enterprises.",
   "skills": [
     {
       "category": "Languages",
-      "items": "Python, SQL, JavaScript, Bash"
+      "items": "Python, SQL"
     },
     {
-      "category": "ML & Agentic AI",
-      "items": "PyTorch, TensorFlow, Deep Learning (CNNs, RNNs, Transformers), XGBoost, LangGraph, FastMCP, TreeSHAP, ScaNN (Tree-AH Vector Search), RAG, LLM Evaluation Harnesses & Guardrails"
+      "category": "AI & ML",
+      "items": "LangGraph, MCP (FastMCP), RAG, Gemini, LLM evaluation, Langfuse, XGBoost, SHAP, ScaNN, PyTorch, TensorFlow"
     },
     {
-      "category": "Data & Streaming (GCP)",
-      "items": "BigQuery, Dataform, Dataflow (Apache Beam), Pub/Sub, Bigtable, Firestore (Firebase), Cloud SQL"
+      "category": "Google Cloud",
+      "items": "Vertex AI, Cloud Run, BigQuery, Dataform, Cloud SQL, Pub/Sub, Dataflow, Bigtable, Firestore"
     },
     {
-      "category": "Cloud & MLOps (GCP)",
-      "items": "Vertex AI / Gemini Enterprise Agent Platform (Model Garden, Custom Prediction Routines), Cloud Run, Compute Engine (GCE), Terraform, Cloud Build, Docker"
-    },
-    {
-      "category": "Backend & Security",
-      "items": "Django, Starlette, Server-Sent Events (SSE), OAuth/OIDC, REST APIs, PubMed E-utilities, Global External ALB, Cloud CDN, Cloud Armor WAF"
-    },
-    {
-      "category": "Observability & Quality Gates",
-      "items": "Langfuse v4, Cloud Logging (zero-PII), GitHub Actions, SonarQube, Ruff, Bandit, Gitleaks"
+      "category": "Engineering",
+      "items": "REST APIs, Starlette, SSE (Server-Sent Events), Django, Terraform, Docker, Cloud Build, GitHub Actions, OAuth/OIDC"
     }
   ],
+  "experience_heading": "Engineering Experience",
   "experience": [
     {
-      "period": "April 2024 - Present",
-      "role": "Machine Learning Engineer & Architect",
-      "company": "Data Science Consulting, LLC",
-      "location": "New York, NY",
+      "period": "2023 - Present",
+      "role": "Independent AI/ML Engineering",
+      "description": "Full-time career transition (independent study & build): foundational ML coursework (2023 - 2024), followed by building and deploying end-to-end AI/ML software on Google Cloud (2025 - Present).",
+      "project": {
+        "name": "Enterprise Clinical Copilot",
+        "period": "2026",
+        "site_url": "https://danielmherman.com/projects/enterprise-clinical-copilot/",
+        "site_label": "danielmherman.com",
+        "repo_url": "https://github.com/DanHerman212/enterprise_clinical_copilot",
+        "repo_label": "GitHub"
+      },
       "bullets": [
-        "Architected the Enterprise Clinical Copilot, a 12-layer clinical decision-support and 30-day readmission-risk platform on Google Cloud, serving live risk predictions and grounded clinical Q&A via a Cloud Run Django BFF with OAuth/OIDC auth, atomic request quotas, and SSE streaming.",
-        "Engineered a stateless Starlette and LangGraph agent orchestrator with deterministic slash-command fast paths (/ehr, /meds, /labs, /pubmed), a capped ReAct tool loop, typed FastMCP contracts, delimited tool isolation, and admission-scoped Cloud SQL memory.",
-        "Enforced post-generation citation verification and factual guardrails backed by a two-tier evaluation harness, achieving a 95.7% Tier 2 pass rate (67/70 scenarios, 210 turns) and 96.7% on blind holdout (29/30 scenarios across 10 unseen patients) with 0/210 clinical safety failures.",
-        "Trained and deployed an XGBoost 30-day unplanned hospital readmission classifier on patient-disjoint MIMIC-IV cohorts, reaching 0.328 AUCPR vs. 0.251 HOSPITAL baseline (+0.077 lift), 0.736 AUROC, and 0.112 Brier score, served via Vertex AI Custom Prediction Routines at a calibrated 0.11 threshold with grouped TreeSHAP clinical explanations.",
-        "Built BigQuery and Dataform feature pipelines paired with Vertex AI ScaNN (Tree-AH) vector search (99.2% recall@10, 0.000 empty rate) and PubMed E-utilities retrieval for grounded chart and literature synthesis.",
-        "Automated ML release and CI/CD quality gates via Terraform, Cloud Build, and GitHub Actions, enforcing feature drift <= 20%, >= +0.01 AUCPR lift over HOSPITAL, validation-to-test drop <= 0.02, fairness audits, zero-PII Cloud Logging, and Langfuse v4 tracing."
+        "Built and deployed a full stack AI application for patient-chart Q&A and 30-day readmission risk, with the risk model trained and evaluated on MIMIC-IV and the demo running on synthetic and public sample data.",
+        "Engineered the agent with LangGraph and a typed MCP tool server, locking each session to a single hospital admission and capping tool calls per turn to prevent context leakage and runaway loops.",
+        "Routed structured commands (records, meds, labs, literature) to Gemini Flash for low latency and free-text queries to the Gemini Hydrogen reasoning model, achieving a 5.45s median end-to-end response time on held-out tests.",
+        "Developed a 70-scenario multi-turn evaluation suite graded by deterministic code checks and a cross-vendor LLM judge, passing 29 of 30 held-out scenarios across 10 synthetic patients.",
+        "Trained an XGBoost readmission model on patient-disjoint splits that outperformed the published HOSPITAL score on AUCPR (0.328 vs. 0.251), served on Vertex AI with SHAP explanations.",
+        "Automated a Vertex AI training pipeline that registers new models after passing baseline, drift, and fairness gates.",
+        "Built a PR-driven CI/CD workflow for the app, agent, and MCP server: every pull request must pass GitHub Actions checks (pytest, Ruff, Bandit) and a SonarQube quality gate, merges trigger Cloud Build deployment, and Terraform manages the edge infrastructure."
       ]
-    },
-    {
-      "period": "2023 - March 2024",
-      "role": "ML & AI Engineering Transition",
-      "description": "Full-time self-directed transition into machine learning, data engineering, and cloud systems architecture, building end-to-end Python/GCP pipelines including Compute Engine (GCE) ingestion into Pub/Sub and Dataflow (Apache Beam) streaming into BigQuery, Bigtable, and Firestore."
-    },
-    {
-      "period": "November 2019 - October 2022",
-      "role": "Caregiving Career Break",
-      "description": "Took a career break during the pandemic to raise a newborn daughter."
     }
   ],
-  "prior_experience_heading": "Prior Enterprise GTM & Revenue Leadership",
+  "career_break": {
+    "heading": "Career Break",
+    "role": "Family caregiving",
+    "period": "2019 - 2022"
+  },
+  "prior_experience_heading": "Enterprise Sales",
   "prior_experience": [
     {
-      "period": "August 2017 - October 2019",
+      "period": "2017 - 2019",
       "role": "Strategic Account Executive",
-      "company": "Intellect Design (Fintech)",
-      "location": "New York, NY",
+      "company": "Intellect Design Arena",
       "bullets": [
-        "Built and executed go-to-market and account-based marketing programs for new customer acquisition across Tier 1 and Tier 2 banking.",
-        "Developed a $25M total contract value (TCV) new business pipeline across regulated financial institutions."
+        "Built a $25M pipeline with top-50 U.S. banks for corporate banking systems (payments, liquidity management, cash-flow forecasting, modern UX), working with bank IT and business teams."
       ]
     },
     {
-      "period": "November 2014 - January 2016",
+      "period": "2013 - 2016",
       "role": "Enterprise Account Executive",
-      "company": "Backbase (Fintech)",
-      "location": "New York, NY",
+      "company": "Backbase",
       "bullets": [
-        "Closed 2 flagship U.S. banking launch customers (KeyBank and Goldman Sachs) to establish U.S. market entry.",
-        "Delivered $4.5M in new business revenue within the first 15 months."
+        "Landed U.S. launch customers KeyBank and Goldman Sachs, the first U.S. banks live on Backbase to modernize the UX layer of their banking systems ($4.5M in new business); ran technical evaluations with bank IT teams."
       ]
     },
     {
-      "period": "December 2006 - March 2012",
+      "period": "2006 - 2012",
       "role": "Enterprise Account Executive",
-      "company": "Melbourne IT Group (Cybersecurity)",
-      "location": "New York, NY",
+      "company": "Melbourne IT",
       "bullets": [
-        "Delivered $26M in new enterprise cybersecurity software business over a 5+ year tenure.",
-        "Recognized as Global Sales Leader (2011 - Q1 2012) while closing multi-year enterprise security agreements."
+        "Sold Verisign and Neustar managed DNS and DDoS protection to Fortune 500 brands including McDonald's, FedEx, Oracle, Fidelity Investments, and Bristol Myers Squibb ($26M in new business); top global sales rep, 2011 - 2012."
       ]
+    }
+  ],
+  "training_heading": "Training & Certifications",
+  "training": [
+    {
+      "provider": "Google Cloud",
+      "items": "Machine Learning Engineer Learning Path (2025); Advanced ML on Google Cloud (2025)"
+    },
+    {
+      "provider": "DeepLearning.AI",
+      "items": "TensorFlow Developer (2023); Math for ML and Data Science (2024); Data Engineering (2024)"
+    },
+    {
+      "provider": "Udacity",
+      "items": "Data Scientist Nanodegree (2024)"
+    },
+    {
+      "provider": "CITI Program",
+      "items": "Data or Specimens Only Research (2026), for credentialed MIMIC-IV access"
     }
   ]
 }

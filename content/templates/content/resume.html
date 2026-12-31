@@ -48,7 +48,7 @@
 
             <!-- 3. TECHNICAL SKILLS -->
             <section class="res-section">
-                <h2 class="res-section-label">Technical Skills</h2>
+                <h2 class="res-section-label">Skills</h2>
                 <dl class="res-skills-list">
                     {% for row in resume.skills %}
                     <div class="res-skill-row">
@@ -59,9 +59,9 @@
                 </dl>
             </section>
 
-            <!-- 4. EXPERIENCE -->
+            <!-- 4. ENGINEERING EXPERIENCE -->
             <section class="res-section">
-                <h2 class="res-section-label">Experience</h2>
+                <h2 class="res-section-label">{{ resume.experience_heading }}</h2>
                 <div class="res-experience-list">
                     {% for role in resume.experience %}
                     <article class="res-role{% if not role.bullets %} res-role-compact{% endif %}">
@@ -81,6 +81,20 @@
                         <p class="res-role-desc">{{ role.description }}</p>
                         {% endif %}
 
+                        {% if role.project %}
+                        <div class="res-role-head">
+                            <div>
+                                <h4 class="res-role-title">{{ role.project.name }}</h4>
+                                <div class="res-role-company">
+                                    <a href="{{ role.project.site_url }}" class="res-contact-link">{{ role.project.site_label }}</a>
+                                    &middot;
+                                    <a href="{{ role.project.repo_url }}" target="_blank" rel="noopener" class="res-contact-link">{{ role.project.repo_label }}</a>
+                                </div>
+                            </div>
+                            <div class="res-role-period">{{ role.project.period }}</div>
+                        </div>
+                        {% endif %}
+
                         {% if role.bullets %}
                         <ul class="res-role-bullets">
                             {% for bullet in role.bullets %}
@@ -93,7 +107,18 @@
                 </div>
             </section>
 
-            <!-- 5. PRIOR ENTERPRISE GTM & REVENUE LEADERSHIP -->
+            {% if resume.career_break %}
+            <!-- 5. CAREER BREAK -->
+            <section class="res-section">
+                <h2 class="res-section-label">{{ resume.career_break.heading }}</h2>
+                <div class="res-role-head">
+                    <h3 class="res-role-title">{{ resume.career_break.role }}</h3>
+                    <div class="res-role-period">{{ resume.career_break.period }}</div>
+                </div>
+            </section>
+            {% endif %}
+
+            <!-- 6. ENTERPRISE SALES -->
             <section class="res-section">
                 <h2 class="res-section-label">{{ resume.prior_experience_heading }}</h2>
                 <div class="res-experience-list">
@@ -122,6 +147,21 @@
                     {% endfor %}
                 </div>
             </section>
+
+            {% if resume.training %}
+            <!-- 7. TRAINING & CERTIFICATIONS -->
+            <section class="res-section">
+                <h2 class="res-section-label">{{ resume.training_heading }}</h2>
+                <dl class="res-skills-list">
+                    {% for row in resume.training %}
+                    <div class="res-skill-row">
+                        <dt class="res-skill-cat">{{ row.provider }}</dt>
+                        <dd class="res-skill-items">{{ row.items }}</dd>
+                    </div>
+                    {% endfor %}
+                </dl>
+            </section>
+            {% endif %}
         </article>
 
     </div>
