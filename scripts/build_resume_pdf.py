@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RESUME_JSON = ROOT / "content" / "resume_data.json"
 PDF_TEMPLATE = ROOT / "content" / "templates" / "content" / "resume_pdf.html"
 OUTPUT_PDF = ROOT / "content" / "static" / "resume" / "Dan_Herman_Resume.pdf"
+# Private application copy (with phone). Lives outside static/ and is gitignored.
+APPLICATION_PDF = ROOT / ".private" / "Dan_Herman_Resume_application.pdf"
+_PHONE_RE = re.compile(r"[0-9+().\- ]{7,20}")
 
 _CHROME_CANDIDATES = (
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -48,11 +51,20 @@ def _count_pdf_pages(pdf_bytes: bytes) -> int:
     return len(re.findall(rb"/Type\s*/Page\b", pdf_bytes))
 
 
-def build_resume_pdf(output_path: Path = OUTPUT_PDF, phone: str | None = None) -> Path:
+def build_resume_pdf(phone: str | None = None) -> Path:
+    """Build the public PDF, or the private application copy when `phone` is given.
+
+    Output paths are fixed constants (never taken from the CLI) so no user input
+    reaches the filesystem or the Chrome command line.
+    """
     resume_data = json.loads(RESUME_JSON.read_text(encoding="utf-8"))
+    output_path = OUTPUT_PDF
     if phone:
+        if not _PHONE_RE.fullmatch(phone):
+            raise ValueError("Phone must contain only digits, spaces, +, -, (, ), or '.'.")
         # Application copy only: the public PDF and resume_data.json never carry a phone number.
         resume_data["header"]["phone"] = phone
+        output_path = APPLICATION_PDF
     engine = Engine(autoescape=True)
     template = engine.from_string(PDF_TEMPLATE.read_text(encoding="utf-8"))
     rendered_html = template.render(Context({"resume": resume_data}))
@@ -91,9 +103,9 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phone", help="Add a phone number (application copy only).")
-    parser.add_argument("--output", type=Path, default=OUTPUT_PDF, help="Output PDF path.")
+    parser.add_argument(
+        "--phone",
+        help=f"Build the private application copy with this phone number ({APPLICATION_PDF.name}, gitignored).",
+    )
     args = parser.parse_args()
-    if args.phone and args.output.resolve() == OUTPUT_PDF.resolve():
-        parser.error("--phone requires --output outside the public static path.")
-    build_resume_pdf(args.output, phone=args.phone)
+    build_resume_pdf(phone=args.phone)
