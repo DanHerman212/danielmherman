@@ -6,7 +6,7 @@ name: Model Runtime & Gateway
 beat_summary: Every LLM call flows through one centralized gateway that pins exact Vertex AI Gemini model revisions, sets per-call timeouts and thinking budgets, handles rate-limit retries cleanly, and meters token usage.
 purpose: Isolate foundation model invocation behind a single policy boundary with predictable latency and cost bounds.
 boundary: No direct provider SDK calls outside the gateway; every timeout, retry, and safety threshold is explicit.
-stack: Vertex AI Gemini (gemini-4-hydrogen, gemini-3.5-flash), Timeout & Retry Policy
+stack: Vertex AI Gemini (gemini-4-hydrogen, gemini-2.5-flash), Timeout & Retry Policy
 dd_from: Layer 03 Orchestrator turn execution.
 dd_to: Managed Vertex AI Gemini endpoints and Layer 10 token/latency telemetry.
 dd_gov: Layer 09 Evaluation (model upgrades gated), Layer 10 Observability, Layer 11 Security.
@@ -26,7 +26,7 @@ flowchart LR
 
   subgraph L4["Layer 4 — Model Runtime & Gateway"]
     direction LR
-    GW --> POL["Policy Enforcement<br/>gemini-4-hydrogen<br/>gemini-3.5-flash<br/>Budgets · Safety"]
+    GW --> POL["Policy Enforcement<br/>gemini-4-hydrogen<br/>gemini-2.5-flash<br/>Budgets · Safety"]
     POL --> RETRY["Resilience Controller<br/>Retries · 429 Tracking<br/>Call Deadlines"]
     RETRY --> SDK["Vertex AI Client<br/>us Multi-Region · ADC"]
     SDK --> RESP["Response Normalizer<br/>Tokens · Finish Reason"]
