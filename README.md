@@ -46,7 +46,7 @@ static/          Frontend JS islands (copilot_*.js), Lit / A2UI components, and 
 infra/edge/      Terraform edge stack (ALB, Cloud Armor, Cloud CDN, Certificate Manager)
 ```
 
-Full directory map, A2UI definition, and CMS/JS/edge guides live in [Architecture Overview](docs/architecture/README.md).
+Full directory map, A2UI definition, and JS/edge guides live in [Architecture Overview](docs/architecture/README.md).
 
 ## Local Verification (Zero Cloud Credentials)
 
@@ -82,6 +82,5 @@ make check
 
 | Document | Focus |
 | :--- | :--- |
-| [Copilot Front Door](docs/copilot/README.md) | Clinician console UX, patient pinning, slash commands, credits, and evidence citations |
-| [Architecture Overview](docs/architecture/README.md) | Full repository map, A2UI definition, Django app boundaries, Cloud Run runtime, and CMS/JS/edge guides |
+| [Architecture Overview](docs/architecture/README.md) | Full repository map, A2UI definition, Django app boundaries, Cloud Run runtime, and JS/edge guides |
 | [GCP Deployment Guide](docs/GCP_DEPLOYMENT_GUIDE.md) | Cloud Run, Cloud Build, Cloud SQL, Secret Manager, and custom domain setup |
