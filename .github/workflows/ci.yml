@@ -44,7 +44,8 @@ jobs:
           cache-dependency-path: danielmherman/package-lock.json
 
       - name: Install Python dependencies
-        run: pip install --quiet --no-cache-dir --require-hashes --only-binary :all: -r requirements-ci.lock
+        run: |
+          pip install --quiet --no-cache-dir --require-hashes --only-binary :all: -r requirements-ci.lock
 
       - name: Install JavaScript dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
