@@ -2,6 +2,9 @@
   "name": "danielmherman",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "description": "Front-end sources for danielmherman.com (the A2UI console page). Django serves the built output from static/js/bundled/.",
   "scripts": {
     "build": "npm run build:clinical",

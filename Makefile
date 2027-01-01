@@ -1,10 +1,11 @@
 VENV ?= .venv
 .DEFAULT_GOAL := help
 
-.PHONY: help check-venv build collectstatic lint boundaries test-py test-js test check resume-pdf
+.PHONY: help check-venv setup build collectstatic lint boundaries test-py test-js test check resume-pdf
 
 help:
 	@echo "danielmherman — Offline Verification Targets (VENV=$(VENV))"
+	@echo "  make setup          Install hash-locked Python CI deps into $(VENV) and run npm ci"
 	@echo "  make build          Build frontend A2UI/Lit console JS bundle (Vite)"
 	@echo "  make collectstatic  Generate WhiteNoise staticfiles manifest"
 	@echo "  make lint           Run Ruff, Bandit SAST, and ESLint"
@@ -15,6 +16,12 @@ help:
 
 check-venv:
 	@test -x "$(VENV)/bin/python" || { echo "Error: $(VENV)/bin/python not found. Create/activate $(VENV) first (or override VENV=/path/to/venv)." >&2; exit 1; }
+
+# requirements-ci.lock pins the same runtime versions as requirements.lock (used
+# by Dockerfile) plus requirements-dev.txt; regenerate it whenever either changes.
+setup: check-venv
+	$(VENV)/bin/pip install --require-hashes --only-binary :all: -r requirements-ci.lock
+	npm ci --ignore-scripts --no-audit --no-fund
 
 build:
 	npm run build
