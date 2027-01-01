@@ -1417,6 +1417,33 @@ class ArchitectureHubOverhaulTests(TestCase):
         self.assertIn('rel="noopener"', eval_section)
         self.assertNotIn('style=', eval_section)
 
+    def test_retired_architecture_deep_dive_urls_return_404(self):
+        Project.objects.create(
+            title='Enterprise Clinical Copilot',
+            slug='enterprise-clinical-copilot',
+            description='ECC',
+            content='<h2>Overview</h2><p>x</p>',
+            drilldown=True,
+            is_active=True,
+        )
+        retired_slugs = (
+            'client-and-bff',
+            'edge-and-front-door',
+            'orchestrator',
+            'model-runtime-and-gateway',
+            'tools-and-grounding',
+            'custom-ml-models',
+            'data-and-indexes',
+            'memory-and-session-state',
+            'evaluation',
+            'observability',
+            'security-and-identity',
+            'delivery-ci-cd',
+        )
+        for slug in retired_slugs:
+            resp = self.client.get(f'/projects/enterprise-clinical-copilot/{slug}/')
+            self.assertEqual(resp.status_code, 404, f'Expected 404 for retired layer URL: {slug}')
+
     def test_hamburger_menu_omits_home_section_links(self):
         resp = self.client.get('/')
         self.assertEqual(resp.status_code, 200)
