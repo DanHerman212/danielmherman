@@ -63,3 +63,27 @@ flowchart TD
   registry -->|"deploy"| web
   build -->|"run"| jobs
 ```
+
+## Repository Map
+
+**A2UI** stands for **Agent-to-UI**, the server-driven UI protocol rendered in the console with Lit custom elements (`@a2ui/lit`).
+
+| Path | Purpose |
+| :--- | :--- |
+| [`danielmherman/`](../../danielmherman/) | Django settings, ASGI entrypoint, URL routing, and CSP middleware |
+| [`demo/`](../../demo/) | Live clinical copilot BFF: OAuth, atomic credits, SSE relay (`ask/`), Langfuse scores, and test suite (`tests/`) |
+| [`content/`](../../content/) | Portfolio CMS, architecture hub, interactive resume, legal pages, and site funnel analytics |
+| [`static/`](../../static/) | Frontend JS islands (`copilot_*.js`), Lit / A2UI components, and CSS |
+| [`tests/js/`](../../tests/js/) | Offline `node --test` + `jsdom` frontend console and citation contract suite |
+| [`infra/edge/`](../../infra/edge/) | Terraform edge stack (`edge.tf`, `certificate.tf`, `dns.tf`, `edge.sh`) and DNS zone records |
+| [`docs/`](../../docs/) | Active architecture, copilot, CMS, frontend JS, and GCP deployment docs |
+| [`Makefile`](../../Makefile) | Standardized offline verification targets (`make setup`, `make lint`, `make boundaries`, `make test`, `make check`) |
+| [`cloudbuild.yaml`](../../cloudbuild.yaml) | CI/CD pipeline: JS & Django gates, Docker push, DB migrations, cohort seeding, zero-downtime deploy |
+
+## Related Guides
+
+| Guide | Focus |
+| :--- | :--- |
+| [Content Management System](../cms/README.md) | Personal portfolio, articles, resume lens switcher, and contact inbox |
+| [Frontend JS Architecture Guide](../code_comprehension/frontend_javascript_architecture_code_comprehension_guide.md) | A2UI / Lit custom elements, Vite bundling, and island module seams |
+| [Edge Infrastructure (`edge.tf`)](../../infra/edge/edge.tf) | Global External ALB, Cloud Armor throttles, Cloud CDN Option B, Certificate Manager |
