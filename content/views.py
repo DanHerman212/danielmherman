@@ -20,8 +20,6 @@ from django.views.generic import DetailView, ListView, TemplateView
 from .architecture_layers import (
     ARCHITECTURE_LAYERS,
     build_hub_payload,
-    get_adjacent_layers,
-    get_layer_by_slug,
 )
 from .forms import ContactForm
 from .models import Article, Category, FunnelEvent, Project
@@ -271,7 +269,7 @@ class ProjectDetailView(DetailView):
 
 
 class ProjectSectionView(DetailView):
-    """A single section or canonical architecture layer of a drill-down project."""
+    """A single section of a drill-down project."""
     model = Project
     template_name = 'content/project_section.html'
     context_object_name = 'project'
@@ -281,27 +279,12 @@ class ProjectSectionView(DetailView):
         # projects must not stay reachable by slug.
         return Project.objects.filter(is_active=True)
 
-    def get_template_names(self):
-        obj = getattr(self, 'object', None)
-        if obj and obj.drilldown and obj.slug == FLAGSHIP_PROJECT_SLUG:
-            if get_layer_by_slug(self.kwargs.get('section', '')) is not None:
-                return ['content/project_layer.html']
-        return [self.template_name]
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         project = self.object
         if not project.drilldown:
             raise Http404('This project does not use section pages.')
         slug = self.kwargs['section']
-        if project.slug == FLAGSHIP_PROJECT_SLUG:
-            layer = get_layer_by_slug(slug)
-            if layer is not None:
-                adjacent = get_adjacent_layers(slug)
-                context['layer'] = layer
-                context['prev_layer'] = adjacent[0] if adjacent else None
-                context['next_layer'] = adjacent[1] if adjacent else None
-                return context
         sections = decorate_sections(project.content)
         section = next(
             (s for s in sections if s['slug'] == slug), None)

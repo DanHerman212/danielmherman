@@ -1,207 +1,103 @@
-"""Canonical 12-layer architecture metadata loaded from Markdown specs."""
+"""Canonical 12-layer architecture metadata for the interactive SVG overview map."""
 
-import re
-from pathlib import Path
-
-ARCHITECTURE_DOCS_DIR = Path(__file__).resolve().parent / "architecture_docs"
-
-_REQUIRED_FRONTMATTER_KEYS = (
-    "id",
-    "slug",
-    "plane",
-    "name",
-    "beat_summary",
-    "purpose",
-    "boundary",
-    "stack",
-    "dd_from",
-    "dd_to",
-    "dd_gov",
-)
-
-
-def _extract_section(body: str, heading_prefix: str) -> str:
-    """Extract content under a level-2 Markdown heading up to the next heading."""
-    pattern = rf"^##\s+{re.escape(heading_prefix)}[^\n]*\n(.*?)(?=^##\s+|\Z)"
-    match = re.search(pattern, body, flags=re.MULTILINE | re.DOTALL)
-    if not match:
-        raise ValueError(f"Missing section starting with '## {heading_prefix}'")
-    return match.group(1).strip()
-
-
-def _parse_terms_table(section_text: str) -> list[tuple[str, str]]:
-    """Parse a 2-column Markdown table into (term, definition) tuples."""
-    terms: list[tuple[str, str]] = []
-    for raw_line in section_text.splitlines():
-        line = raw_line.strip()
-        if not line.startswith("|") or not line.endswith("|"):
-            continue
-        inner = line[1:-1]
-        cells = [cell.strip().replace("\\|", "|") for cell in re.split(r"(?<!\\)\|", inner)]
-        if len(cells) < 2:
-            continue
-        col0, col1 = cells[0], cells[1]
-        if col0.lower() == "term" or set(col0) <= {"-", " ", ":"}:
-            continue
-        clean_term = re.sub(r"^\*\*(.+)\*\*$", r"\1", col0).strip()
-        if not clean_term or not col1:
-            raise ValueError(f"Empty term or definition in row: {line}")
-        terms.append((clean_term, col1))
-    if not terms:
-        raise ValueError("Section 3 table produced zero terms")
-    return terms
-
-
-_UL_RE = re.compile(r"^[-*][ \t]{1,8}(.{0,2000})$")
-_OL_RE = re.compile(r"^\d{1,4}\.[ \t]{1,8}(.{0,2000})$")
-_QUOTE_RE = re.compile(r"^>\s?(.*)$")
-_CALLOUT_TITLE_RE = re.compile(
-    r"^\*\*([^*]{1,200})\*\*[ \t]{0,8}(?:[:\u2014\u2013-][ \t]{0,8})?(.{0,2000})$"
-)
-
-
-def _parse_context_blocks(section_text: str) -> list[dict]:
-    """Parse Section 4 Markdown into ordered heading, paragraph, list, and callout blocks."""
-    blocks: list[dict] = []
-    mode: str | None = None
-    buf: list[str] = []
-
-    def flush():
-        nonlocal mode, buf
-        if not mode or not buf:
-            mode = None
-            buf = []
-            return
-        if mode == "paragraph":
-            blocks.append({"type": "paragraph", "text": " ".join(buf)})
-        elif mode == "ul":
-            blocks.append({"type": "ul", "items": list(buf)})
-        elif mode == "ol":
-            blocks.append({"type": "ol", "items": list(buf)})
-        elif mode == "callout":
-            full = " ".join(part for part in buf if part)
-            m = _CALLOUT_TITLE_RE.match(full)
-            if m and m.group(2).strip():
-                blocks.append({"type": "callout", "title": m.group(1).strip(), "text": m.group(2).strip()})
-            else:
-                blocks.append({"type": "callout", "title": "", "text": full})
-        mode = None
-        buf = []
-
-    for raw_line in section_text.splitlines():
-        stripped = raw_line.strip()
-        if not stripped:
-            flush()
-            continue
-
-        if stripped.startswith("### "):
-            flush()
-            blocks.append({"type": "heading", "text": stripped[4:].strip()})
-            continue
-
-        ul_m = _UL_RE.match(stripped)
-        if ul_m:
-            if mode != "ul":
-                flush()
-                mode = "ul"
-            buf.append(ul_m.group(1).strip())
-            continue
-
-        ol_m = _OL_RE.match(stripped)
-        if ol_m:
-            if mode != "ol":
-                flush()
-                mode = "ol"
-            buf.append(ol_m.group(1).strip())
-            continue
-
-        q_m = _QUOTE_RE.match(stripped)
-        if q_m:
-            if mode != "callout":
-                flush()
-                mode = "callout"
-            q_text = q_m.group(1).strip()
-            if q_text:
-                buf.append(q_text)
-            continue
-
-        if mode in {"ul", "ol"} and raw_line.startswith(("  ", "\t")):
-            buf[-1] = f"{buf[-1]} {stripped}"
-            continue
-
-        if mode != "paragraph":
-            flush()
-            mode = "paragraph"
-        buf.append(stripped)
-
-    flush()
-    if not blocks:
-        raise ValueError("Section 4 produced zero context blocks")
-    return blocks
-
-
-def _parse_layer_markdown(path: Path) -> dict:
-    """Parse a single canonical architecture layer Markdown file into a dict."""
-    raw = path.read_text(encoding="utf-8")
-    fm_match = re.match(r"^---\n(.*?)\n---\n(.*)\Z", raw, flags=re.DOTALL)
-    if not fm_match:
-        raise ValueError(f"{path.name}: missing YAML-style frontmatter block")
-
-    meta: dict[str, str] = {}
-    for fm_line in fm_match.group(1).splitlines():
-        if not fm_line.strip():
-            continue
-        if ":" not in fm_line:
-            raise ValueError(f"{path.name}: invalid frontmatter line '{fm_line}'")
-        key, val = fm_line.split(":", 1)
-        meta[key.strip()] = val.strip()
-
-    for key in _REQUIRED_FRONTMATTER_KEYS:
-        if not meta.get(key):
-            raise ValueError(f"{path.name}: missing or empty frontmatter key '{key}'")
-
-    body = fm_match.group(2)
-
-    dd_intro = _extract_section(body, "1.")
-    if not dd_intro:
-        raise ValueError(f"{path.name}: empty Section 1 definition")
-
-    sec2 = _extract_section(body, "2.")
-    mermaid_match = re.search(r"```mermaid\n(.*?)\n```", sec2, flags=re.DOTALL)
-    if not mermaid_match or not mermaid_match.group(1).strip():
-        raise ValueError(f"{path.name}: missing fenced mermaid diagram in Section 2")
-    mermaid_source = mermaid_match.group(1).strip("\n")
-
-    dd_terms = _parse_terms_table(_extract_section(body, "3."))
-
-    sec4 = _extract_section(body, "4.")
-    dd_context_blocks = _parse_context_blocks(sec4)
-    dd_context_paragraphs = [
-        b["text"] for b in dd_context_blocks if b["type"] == "paragraph"
-    ]
-
-    return {
-        **meta,
-        "dd_intro": dd_intro,
-        "mermaid_source": mermaid_source,
-        "dd_terms": dd_terms,
-        "dd_context_blocks": dd_context_blocks,
-        "dd_context_paragraphs": dd_context_paragraphs,
-    }
-
-
-def _load_architecture_layers() -> list[dict]:
-    """Load and validate all 12 numbered Markdown specs in layer order."""
-    paths = sorted(ARCHITECTURE_DOCS_DIR.glob("[0-9][0-9]-*.md"))
-    layers = [_parse_layer_markdown(p) for p in paths]
-    expected_ids = [f"{i:02d}" for i in range(1, 13)]
-    actual_ids = [layer["id"] for layer in layers]
-    if actual_ids != expected_ids:
-        raise ValueError(f"Expected layer IDs {expected_ids}, loaded {actual_ids}")
-    return layers
-
-
-ARCHITECTURE_LAYERS = _load_architecture_layers()
+ARCHITECTURE_LAYERS: list[dict[str, str]] = [
+    {
+        "id": "01",
+        "name": "Client & BFF",
+        "beat_summary": "The clinician-facing browser renders interactive clinical views without holding secrets or logic, while the Django BFF serves as the sole public app boundary handling sessions, quotas, OIDC token minting, and SSE stream relay.",
+        "purpose": "Authenticate users, enforce per-user quotas, persist conversation metadata, and relay streaming responses.",
+        "boundary": "Browser stays an untrusted rendering surface; only the Django BFF talks to the private Agent service.",
+        "stack": "Browser UI (A2UI), Django BFF on Cloud Run, Google OIDC, SSE",
+    },
+    {
+        "id": "02",
+        "name": "Edge & Front Door",
+        "beat_summary": "Every public request meets the network perimeter here first: TLS terminates at the Global External Application Load Balancer, Cloud Armor enforces WAF and per-IP path throttling, and a global trace ID is stamped before app compute runs.",
+        "purpose": "Filter malicious or volumetric traffic and terminate TLS at the network edge prior to application compute.",
+        "boundary": "Throttles expensive login and inference routes per client IP while allowing normal static asset loads.",
+        "stack": "Global External ALB, Cloud Armor WAF, Cloud DNS, Certificate Manager, Terraform",
+    },
+    {
+        "id": "03",
+        "name": "Orchestrator",
+        "beat_summary": "A stateless Starlette and LangGraph execution loop receives the validated request, routes structured slash commands down deterministic fast-paths or runs a bounded ReAct loop for open questions, verifies claims, and builds the UI response.",
+        "purpose": "Control the end-to-end turn lifecycle between validated input, tool calls, guardrails, and streamed output.",
+        "boundary": "Stateless across turns with strict step caps and deterministic post-model citation reconciliation.",
+        "stack": "Starlette, LangGraph, Deterministic Fast-Paths, A2UI Composer",
+    },
+    {
+        "id": "04",
+        "name": "Model Runtime & Gateway",
+        "beat_summary": "Every LLM call flows through one centralized gateway that pins exact Vertex AI Gemini model revisions, sets per-call timeouts and thinking budgets, handles rate-limit retries cleanly, and meters token usage.",
+        "purpose": "Isolate foundation model invocation behind a single policy boundary with predictable latency and cost bounds.",
+        "boundary": "No direct provider SDK calls outside the gateway; every timeout, retry, and safety threshold is explicit.",
+        "stack": "Vertex AI Gemini (gemini-4-hydrogen, gemini-2.5-flash), Timeout & Retry Policy",
+    },
+    {
+        "id": "05",
+        "name": "Tools & Grounding",
+        "beat_summary": "Whenever the agent needs chart facts, risk scores, or medical literature, it calls the FastMCP server: where every tool enforces typed I/O schemas, patient-level isolation, and delimiter escaping around untrusted text.",
+        "purpose": "Provide safe, deterministic access to clinical records, risk inference, and biomedical literature.",
+        "boundary": "All retrieved notes are schema-validated, length-bounded, and treated as untrusted data with escaped delimiters.",
+        "stack": "FastMCP Server on Cloud Run, Typed Pydantic Contracts, NCBI PubMed E-utilities",
+    },
+    {
+        "id": "06",
+        "name": "Custom ML Models",
+        "beat_summary": "Scores each patient's 30-day unplanned readmission risk using a custom-trained XGBoost container on MIMIC-IV cohorts, and computes exact TreeSHAP attributions showing which clinical factors drove the risk score.",
+        "purpose": "Deliver reproducible, calibrated readmission probability and per-patient feature attributions on demand.",
+        "boundary": "Models are built and gated offline; serving endpoints load immutable, SHA-256 verified feature bundles.",
+        "stack": "XGBoost CPR Container, TreeSHAP, Vertex AI Pipelines (KFP), Model Registry",
+    },
+    {
+        "id": "07",
+        "name": "Data & Indexes",
+        "beat_summary": "Holds the analytical clinical tables, sectioned discharge notes, and approximate nearest-neighbor vector indexes that ground responses in patient data: strictly read-only during serving and fingerprint-locked to offline pipelines.",
+        "purpose": "Serve structured EHR features and semantic note chunks quickly without ever mutating data on live turns.",
+        "boundary": "Offline Dataform and indexing pipelines guarantee ingest and serve embeddings stay in identical coordinate space.",
+        "stack": "BigQuery, Dataform, Vertex AI Vector Search (ScaNN Tree-AH), Cloud Storage",
+    },
+    {
+        "id": "08",
+        "name": "Memory & Session State",
+        "beat_summary": "Because the orchestrator holds zero in-memory state, multi-turn history lives in Cloud SQL PostgreSQL: with each session locked to one patient admission and prior tool outputs replayed structurally by passage ID.",
+        "purpose": "Preserve multi-turn continuity cleanly across stateless container restarts and horizontal scaling.",
+        "boundary": "Sessions never duplicate raw clinical note text into transactional storage; citations resolve cleanly on replay.",
+        "stack": "Cloud SQL PostgreSQL, Structural Replay Engine, Cloud Run Retention Jobs",
+    },
+    {
+        "id": "09",
+        "name": "Evaluation",
+        "beat_summary": "Combines offline readmission classifier validation with an automated qualitative harness that pairs deterministic program checks and an independent LLM-as-a-Judge across golden and adversarial clinical cohorts.",
+        "purpose": "Catch clinical accuracy, grounding, citation, and safety regressions before code changes reach users.",
+        "boundary": "The judge model is strictly isolated from the serving model under test and scored against frozen rubrics.",
+        "stack": "Two-Tier Eval Harness, Golden & Adversarial Datasets, Langfuse Datasets",
+    },
+    {
+        "id": "10",
+        "name": "Observability",
+        "beat_summary": "Links every live answer back to its exact commit, model pin, ML bundle, tool sequence, and time-to-first-token: splitting zero-PII Cloud Logging archives from self-hosted Langfuse + ClickHouse traces via non-blocking callbacks.",
+        "purpose": "Reconstruct production behavior, latency bottlenecks, and failures without reproducing live incidents.",
+        "boundary": "Observability sinks are strictly non-blocking so a telemetry outage can never fail a clinical request.",
+        "stack": "Self-Hosted Langfuse v4 + ClickHouse, Cloud Logging Archive, TTFT Stage Metrics",
+    },
+    {
+        "id": "11",
+        "name": "Security & Identity",
+        "beat_summary": "Treats every external input: user prompts, database rows, and retrieved clinical notes: as untrusted, isolating every microservice with per-service IAM identities, OIDC tokens, and escaped data boundaries.",
+        "purpose": "Ensure compromised inputs or services cannot escalate privileges or cross patient admission boundaries.",
+        "boundary": "No shared wildcard credentials; zero raw patient prose enters durable operational logs.",
+        "stack": "Cloud IAM, Service OIDC Tokens, Secret Manager, Delimiter Guards",
+    },
+    {
+        "id": "12",
+        "name": "Delivery (CI/CD)",
+        "beat_summary": "Builds, migrates, and promotes immutable container images via version-controlled Cloud Build pipelines under a dedicated deployer identity: completing migrations before shifting live traffic.",
+        "purpose": "Ensure code, prompts, schemas, and containers ship identically and can roll back cleanly in seconds.",
+        "boundary": "Zero manual console edits; every production Cloud Run revision traces directly to a tested Git commit.",
+        "stack": "Cloud Build (cloudbuild.yaml), Artifact Registry, Cloud Run Revisions, Terraform",
+    },
+]
 
 ARCHITECTURE_TRACE_STEPS = [
     {
@@ -253,23 +149,6 @@ ARCHITECTURE_TRACE_STEPS = [
         "story": "Simultaneously, Layer 05 queries read-only BigQuery tables and the ScaNN Tree-AH vector index, returning grounded evidence for Layer 03 guardrails to stream back through Layer 01.",
     },
 ]
-
-_LAYERS_BY_SLUG = {layer["slug"]: layer for layer in ARCHITECTURE_LAYERS}
-
-
-def get_layer_by_slug(slug: str) -> dict | None:
-    """Return a canonical architecture layer dictionary by its URL slug."""
-    return _LAYERS_BY_SLUG.get(slug)
-
-
-def get_adjacent_layers(slug: str) -> tuple[dict, dict] | None:
-    """Return (prev_layer, next_layer) wrapping cleanly across the 12 layers."""
-    for idx, layer in enumerate(ARCHITECTURE_LAYERS):
-        if layer["slug"] == slug:
-            prev_layer = ARCHITECTURE_LAYERS[(idx - 1) % len(ARCHITECTURE_LAYERS)]
-            next_layer = ARCHITECTURE_LAYERS[(idx + 1) % len(ARCHITECTURE_LAYERS)]
-            return prev_layer, next_layer
-    return None
 
 
 def build_hub_payload() -> dict:
